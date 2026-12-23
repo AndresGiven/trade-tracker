@@ -256,7 +256,7 @@ pages.about = async () => {
   <p>Congress records come from the House Clerk directly and from the <a href="https://huggingface.co/datasets/austin-starks/congressional-stock-trades">Congressional Stock Trades</a> dataset. Fund holdings come from the <a href="https://huggingface.co/datasets/ZipLime/institutional-portfolio-13f">ZipLime 13F</a> dataset. US law (5 U.S.C. 13107) bars using the Congress reports for commercial purposes.</p>`;
 };
 
-const missing = () => { main.innerHTML = `<h1>Not found</h1><p>There's no page for that here. Try the search box at the top.</p>`; };
+const missing = () => { main.innerHTML = `<h1>Not found</h1><p>There's no page for that here. A stock may be missing because it was bought out or delisted. Try the search box at the top.</p>`; };
 
 /* ---- navigation, search and buttons ---- */
 let turn = 0;
