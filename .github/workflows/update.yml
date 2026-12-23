@@ -46,6 +46,13 @@ jobs:
         with: {path: site}
       - id: pages
         uses: actions/deploy-pages@v4
+      - name: Keep the schedule alive
+        # GitHub switches off schedules in public repositories after 60 days without activity
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 2592000 ]; then
+            date -u +%F > last_checked.txt && git add last_checked.txt
+            git -c user.name=tracker -c user.email=tracker@users.noreply.github.com commit -qm "Monthly check-in" && git push -q
+          fi
       - name: Report sources that need attention
         if: steps.run.outputs.code == '3'
         run: cat site/data/problems.txt; exit 1
