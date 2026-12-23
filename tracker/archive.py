@@ -15,7 +15,7 @@ STOP = time.monotonic() + 60 * float(sys.argv[1] if len(sys.argv) > 1 and __name
 TITLES = {"archive-funds": "Fund holdings (13F), every file of the source dataset", "archive-congress": "Trades by Congress: dataset versions and original House reports", "archive-administration": "Trades by the President and officials: dataset versions and original reports",
           "archive-insiders": "Company insiders (Form 3, 4, 5), the SEC's quarterly files", "archive-short-interest": "Short interest, FINRA's twice-monthly files", "archive-prices": "Daily prices, one copy a month",
           "archive-posts": "Trump's Truth Social posts: CNN's archive, one copy a month",
-          "archive-tracker": "Everything the tracker collected itself, one copy a week"}
+          "archive-tracker": "Everything the tracker collected itself, one copy a month"}
 
 
 class Late(Exception):
@@ -194,7 +194,7 @@ def prices(shelf):
 
 
 def posts(shelf):
-    """state/posts has every post already and goes into the weekly copy; this keeps the other archive's own file as well."""
+    """state/posts has every post already and goes into the monthly copy; this keeps the other archive's own file as well."""
     if not shelf.has(f"cnn_{TODAY:%Y-%m}.json.gz"):
         from .posts import CNN
         shelf.add(f"cnn_{TODAY:%Y-%m}.json.gz", gzip.compress(get(CNN, timeout=300), mtime=1))
@@ -202,8 +202,7 @@ def posts(shelf):
 
 def tracker(shelf):
     """state/: trades read straight from the SEC, lobbying, contracts, committee seats and every alert given."""
-    y, w, _ = TODAY.isocalendar()
-    name = f"state_{y}-W{w:02d}.tar.gz"
+    name = f"state_{TODAY:%Y-%m}.tar.gz"                            # the state branch itself keeps every day in between
     if any(STATE.glob("insiders/*")) and not shelf.has(name):
         b = io.BytesIO()
         with tarfile.open(fileobj=b, mode="w:gz") as t:
