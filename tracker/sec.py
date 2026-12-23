@@ -15,6 +15,7 @@ BEGIN = dt.date(2024, 12, 18)                   # stakes above 5% have been file
 ARCH = "https://www.sec.gov/Archives/"
 UA = {"User-Agent": ("trade-tracker " + os.environ.get("SEC_CONTACT", "")).strip()}
 PACE = Pace(8)
+PROBLEMS = []                                  # shown on the site's run report
 INS = ["acc", "filed", "traded", "ticker", "company", "who_cik", "who", "role", "side", "shares", "price", "value", "after", "plan", "url"]
 STK = ["acc", "filed", "traded", "ticker", "company", "cusip", "co_cik", "who_cik", "who", "form", "pct", "shares", "url"]
 FORMS = {"4": "ins", "SCHEDULE 13D": "stk", "SCHEDULE 13D/A": "stk", "SCHEDULE 13G": "stk", "SCHEDULE 13G/A": "stk"}
@@ -98,7 +99,9 @@ def insider_rows(text, acc, filed, url):
 
 def flip(name):
     """The SEC writes people as 'LAST FIRST MIDDLE'."""
-    w = (name or "").split()
+    if not isinstance(name, str) or not name.strip():
+        return "Unknown"
+    w = name.split()
     if len(w) not in (2, 3, 4) or re.search(r"\b(llc|l\.?p\.?|inc|corp|ltd|trust|fund|partners|capital|holdings?|group|co|plc|foundation|management|gp|sa|ag|nv|bv|ab|company|ventures|investors?|advisors?)\b\.?", name, re.I):
         return name
     tail = [x for x in w if x.upper().strip(".") in ("JR", "SR", "II", "III", "IV")]
@@ -188,7 +191,11 @@ def collect(minutes=60):
     q0 = q
     while y > 2006 and time.monotonic() < stop - 40 * 60 or (y, q) > (today.year - 1, q0):       # the past year first, then back to 2006 as time allows
         y, q = (y, q - 1) if q > 1 else (y - 1, 4)
-        bulk(y, q)
+        try:
+            bulk(y, q)
+        except Exception as e:                                         # one odd old file must not hold up today's filings
+            print(f"insiders: could not read the {y} Q{q} bulk file: {e!r}")
+            PROBLEMS.append(f"Insider file for {y} Q{q}: {e!r}")
     symbols = {str(v["cik_str"]).zfill(10): ticker(v["ticker"]) for v in reversed(json.loads(sec("https://www.sec.gov/files/company_tickers.json")).values())}
     book = STATE / "days.json"
     done = json.loads(book.read_text()) if book.exists() else {}

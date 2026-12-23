@@ -328,7 +328,8 @@ def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), 
         ins = pd.DataFrame(dict(who="i-" + ins.who_cik, grp="ins", t=ins.ticker, side="buy", filed=ins.filed, traded=ins.traded, first=ins.traded, amt=ins.value, low=ins.value, url=ins.url, act="", n=0, rec=0.0, name=ins.who, role=ins.role.fillna("")))
     both = pd.concat([E[E.side == "buy"], ins]).sort_values("filed").reset_index(drop=True) if ins is not None else E[E.side == "buy"].reset_index(drop=True)
     if ins is not None:
-        who |= dict(zip(ins.who, ins.name))
+        from .build import nice
+        who |= dict(zip(ins.who, ins.name.map(nice)))
     x = []
     for t, side, date, idx in clusters(both, 4, unusual=1.5):
         g = both.loc[idx].drop_duplicates("who", keep="last")

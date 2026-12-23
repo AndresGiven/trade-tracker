@@ -127,6 +127,9 @@ class Signals(unittest.TestCase):
             signals.fund_moves = keep
         self.assertEqual(list(E.traded), ["2026-11-30"])
 
+    def test_a_missing_name_does_not_stop_the_run(self):
+        self.assertEqual((sec.flip("DOE JANE Q"), sec.flip(float("nan")), sec.flip(None)), ("JANE Q DOE", "Unknown", "Unknown"))
+
     def test_email(self):
         a = dict(id="1", kind="heavy", t="X", side="buy", date="2026-12-20", title="3 strong performers bought within 45 days", who=[dict(id="c-a", n="Ann @Lee", rec=2.5)], more=2, s=5, why="")
         title, text = notify.message([a], [dict(key="heavy", m6=5.4, verdict="maybe")], {"X": "Acme"}, "https://x/")

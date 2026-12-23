@@ -46,6 +46,7 @@ def main():
         insiders, stakes = sec.collect()
     except Exception as e:                                   # the rest of the site still updates
         print("SEC failed:", repr(e))
+        broken.append(f"SEC filings: {e!r}")
         insiders, stakes = sec.load("insiders", build.DAY(370)), sec.load("stakes", build.DAY(370))
     source("Company insiders (Form 4)", "https://www.sec.gov/edgar/search/", None if insiders is None else insiders.filed.max(), 6, 0 if insiders is None else len(insiders))
     source("Stakes above 5% (13D and 13G)", "https://www.sec.gov/edgar/search/", None if stakes is None else stakes.filed.max(), 10, 0 if stakes is None else len(stakes))
@@ -80,6 +81,7 @@ def main():
         print("contract history failed:", repr(e))
         broken.append("Federal contract history")
     build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin, awards, sec.load("insiders", prices.START), truth, named)
+    broken += sec.PROBLEMS
     broken += [f"{x['name']}: {x.get('error', 'no data')}" for x in extra_status if not x["ok"]]
     if broken:
         print("\nNeeds attention:\n- " + "\n- ".join(broken))
