@@ -1,6 +1,6 @@
 """Collect everything and rebuild the website's data. Usage: python run.py"""
 import datetime as dt, sys
-from tracker import build, congress, executive, extras, funds, posts, prices, sec, signals
+from tracker import ai, build, congress, executive, extras, funds, posts, prices, sec, signals
 
 
 def age(day):
@@ -81,6 +81,11 @@ def main():
         print("contract history failed:", repr(e))
         broken.append("Federal contract history")
     build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin, awards, sec.load("insiders", prices.START), truth, named)
+    try:
+        ai.build()
+    except Exception as e:                                   # the website itself doesn't use these files
+        print("files for AI assistants failed:", repr(e))
+        broken.append(f"Files for AI assistants: {e!r}")
     broken += sec.PROBLEMS
     broken += [f"{x['name']}: {x.get('error', 'no data')}" for x in extra_status if not x["ok"]]
     if broken:

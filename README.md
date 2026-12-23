@@ -20,6 +20,12 @@ The SEC asks automated visitors for a contact address: set `SEC_CONTACT`, as a r
 `tracker/signals.py` looks for unusual patterns, such as several people with strong records buying the same stock, and tests every kind of
 alert on the past (the site's Report card). After each daily update `tracker/notify.py` opens an issue that mentions the repository's owner, and GitHub emails it.
 
+## Connection for AI assistants
+
+`mcp/` is a small read-only lookup program (an MCP server) that lets Claude, ChatGPT, Gemini and others answer questions from the tracker's data. It runs on Cloudflare's free plan and needs no keys.
+It reads only the small files that `tracker/ai.py` publishes in `site/data/ai` after each update, so it never needs updating itself.
+Cloudflare is linked to this repository with `mcp` as the root directory, and publishes every change to `main`. To test: `cd mcp && npm install && npm test`.
+
 ## Trump's posts
 
 `tracker/posts.py` keeps every Truth Social post in `state/posts`, also after it is deleted. `tracker/companies.py` finds the companies he names: add a name there if one is missed.

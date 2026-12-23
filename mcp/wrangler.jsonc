@@ -1,0 +1,9 @@
+{
+  "name": "trade-tracker",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": {"enabled": true},
+  // where the website publishes the files that tracker/ai.py makes
+  "vars": {"DATA": "https://andresgiven.github.io/trade-tracker/data/ai/"}
+}
