@@ -70,23 +70,6 @@ class Administration(unittest.TestCase):
         self.assertEqual([(i["side"], i["low"], i["high"], i["n"], i["traded"]) for i in x], [("buy", 2002, 30000, 2, "2026-11-05"), ("sell", 1001, 1001, 1, "2026-11-01")])
 
 
-class Trimming(unittest.TestCase):
-    def test_old_files_go_and_finished_quarters_replace_months(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as d:
-            keep, sec.STATE = sec.STATE, Path(d)
-            try:
-                for f in ("insiders/2025q1.csv.gz", "insiders/2026q3.csv.gz", "insiders/2026-09.csv.gz", "insiders/2026-10.csv.gz", "stakes/2025-06.csv.gz", "stakes/2026-06.csv.gz"):
-                    p = Path(d) / f
-                    p.parent.mkdir(exist_ok=True)
-                    p.touch()
-                sec.trim(dt.date(2026, 12, 23))
-                left = sorted(p.name for p in Path(d).rglob("*.gz"))
-            finally:
-                sec.STATE = keep
-        self.assertEqual(left, ["2026-06.csv.gz", "2026-10.csv.gz", "2026q3.csv.gz"])
-
-
 class Names(unittest.TestCase):
     def test_company_match_needs_one_answer(self):
         f = extras.matcher({"LMT": "Lockheed Martin Corporation", "AAA": "Apex Holdings", "BBB": "Apex Inc."})

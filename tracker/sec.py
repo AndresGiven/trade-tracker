@@ -142,22 +142,6 @@ def load(name, since):
     return d[d.filed >= since].drop_duplicates(["acc"] + (["side"] if "side" in d else []))
 
 
-def trim(today):
-    """Forget what the site no longer shows (it goes back 370 days), so state/ stays the same size year after year."""
-    old = (today - dt.timedelta(days=430)).isoformat()[:7]
-    for p in (STATE / "insiders").glob("*q?.csv.gz"):
-        y, q = int(p.name[:4]), int(p.name[5])
-        if f"{y}-{q * 3:02d}" < old:
-            p.unlink()
-        for m in range(q * 3 - 2, q * 3 + 1):                          # the finished quarter replaces its daily files
-            (STATE / "insiders" / f"{y}-{m:02d}.csv.gz").unlink(missing_ok=True)
-    for p in (STATE / "stakes").glob("*.csv.gz"):
-        if p.name[:7] < old:
-            p.unlink()
-    for p in sorted(STATE.glob("lobbying_*.json"))[:-1]:
-        p.unlink()
-
-
 def bulk(year, q):
     """A finished quarter of insider trades from the SEC's bulk files."""
     p = STATE / "insiders" / f"{year}q{q}.csv.gz"
@@ -198,11 +182,9 @@ def collect(minutes=60):
     for _ in range(4):
         y, q = (y, q - 1) if q > 1 else (y - 1, 4)
         bulk(y, q)
-    trim(today)
     symbols = {str(v["cik_str"]).zfill(10): ticker(v["ticker"]) for v in reversed(json.loads(sec("https://www.sec.gov/files/company_tickers.json")).values())}
     book = STATE / "days.json"
     done = json.loads(book.read_text()) if book.exists() else {}
-    done = {d: v for d, v in done.items() if d >= f"{today - dt.timedelta(days=130):%Y%m%d}"}
     quarters = {p.name[:6] for p in (STATE / "insiders").glob("*q?.csv.gz")}
     failed = 0
     for day, url in index_days(today - dt.timedelta(days=100)):
