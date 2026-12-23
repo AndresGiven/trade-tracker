@@ -189,7 +189,7 @@ def collect(minutes=60):
     today, stop = dt.date.today(), time.monotonic() + 60 * minutes
     y, q = today.year, (today.month + 2) // 3
     q0 = q
-    while y > 2006 and time.monotonic() < stop - 40 * 60 or (y, q) > (today.year - 1, q0):       # the past year first, then back to 2006 as time allows
+    while (y, q) > (2006, 1) and time.monotonic() < stop - 40 * 60 or (y, q) > (today.year - 1, q0):       # the past year first, then back to 2006 as time allows
         y, q = (y, q - 1) if q > 1 else (y - 1, 4)
         try:
             bulk(y, q)
