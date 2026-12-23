@@ -1,0 +1,51 @@
+name: Update the tracker
+on:
+  schedule:
+    - cron: "41 11 * * 1-6"      # 11:41 UTC, before US markets open; the SEC's index for the previous day is out by then
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["README.md"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: {group: update, cancel-in-progress: false}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover tests
+      - name: Bring back what earlier runs collected
+        run: git clone --depth 1 --branch state "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" state || mkdir -p state
+      - uses: actions/cache@v4
+        with:
+          path: cache
+          key: downloads-${{ github.run_id }}
+          restore-keys: downloads-
+      - name: Collect and rebuild
+        id: run
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: |
+          code=0; python run.py || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != 0 ] && [ "$code" != 3 ]; then exit "$code"; fi
+      - name: Save what was collected
+        run: |
+          cd state && rm -rf .git && git init -q -b state && git add -A
+          git -c user.name=tracker -c user.email=tracker@users.noreply.github.com commit -q --allow-empty -m "Collected data"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" state
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - id: pages
+        uses: actions/deploy-pages@v4
+      - name: Report sources that need attention
+        if: steps.run.outputs.code == '3'
+        run: cat site/data/problems.txt; exit 1

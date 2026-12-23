@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Trade tracker</title>
+<meta name="claude:search" content="A searchable tracker of publicly disclosed stock trades by members of Congress, fund managers, company insiders and activist investors. It has a news feed of new filings, a page for every person and stock, a stock screener, buying signals, a rule backtester and a watchlist. Large ruled tables on a stone background. Also known as a smart money tracker or 13F tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="in"><a class="logo" href="#latest">Trade tracker</a>
+<label class="find"><span class="vh">Find a person or stock</span><input id="find" type="search" placeholder="Find a person or stock" autocomplete="off"><div id="hits" hidden></div></label></div>
+<nav class="in scroll" id="nav"><a href="#latest">Latest</a><a href="#people">People</a><a href="#stocks">Stocks</a><a href="#signals">Signals</a><a href="#backtest">Backtest</a><a href="#watchlist">Watchlist</a><a href="#about">Sources</a></nav></header>
+<main class="in" id="main"><p class="wait">Loading the latest filings…</p></main>
+<footer><div class="in" id="foot">Disclosures arrive late: up to 45 days after a trade for Congress and after each quarter for funds. This is public information, not investment advice.</div></footer>
+<script src="app.js"></script></body></html>

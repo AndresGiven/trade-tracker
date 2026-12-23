@@ -1,0 +1,504 @@
+cik,name,firm,famous,pick_claude,pick_gpt,gap,years
+0000002230,"ADAMS DIVERSIFIED EQUITY FUND, INC.","ADAMS DIVERSIFIED EQUITY FUND, INC.",0,,,0.1,9.4
+0000007195,"ARGUS INVESTORS' COUNSEL, INC.","ARGUS INVESTORS' COUNSEL, INC.",0,,,0.3,10.8
+0000020286,CINCINNATI FINANCIAL CORP,CINCINNATI FINANCIAL CORP,0,,,0.4,13.4
+0000040417,GENERAL AMERICAN INVESTORS CO INC,GENERAL AMERICAN INVESTORS CO INC,0,,,0.1,13.4
+0000067698,"MONTAG & CALDWELL, LLC","MONTAG & CALDWELL, LLC",0,,,-0.5,10.2
+0000074260,OLD REPUBLIC INTERNATIONAL CORP,OLD REPUBLIC INTERNATIONAL CORP,0,,,-2.3,12.6
+0000098758,Torray,Torray Investment Partners LLC,1,,,-0.3,13.3
+0000200217,Dodge & Cox,Dodge & Cox,1,,,-1.7,13.3
+0000216851,"ADAMS NATURAL RESOURCES FUND, INC.","ADAMS NATURAL RESOURCES FUND, INC.",0,,,-5.8,13.3
+0000276101,BRISTOL JOHN W & CO INC /NY/,BRISTOL JOHN W & CO INC /NY/,0,,,1.4,13.4
+0000314169,"TERRIL BROTHERS, INC.","TERRIL BROTHERS, INC.",0,,,-2.4,12.1
+0000700529,"ATALANTA SOSNOFF CAPITAL, LLC","ATALANTA SOSNOFF CAPITAL, LLC",0,,,1.2,9.2
+0000732905,Tweedy Browne,"Tweedy, Browne Co LLC",1,,,-5.3,13.3
+0000740913,REAVES W H & CO INC,REAVES W H & CO INC,0,,,-5.9,10.6
+0000764532,FIDUCIARY MANAGEMENT INC /WI/,FIDUCIARY MANAGEMENT INC /WI/,0,,,-1.8,13.3
+0000775368,ALLEGHANY CORP /DE,ALLEGHANY CORP /DE,0,,,-1.2,9.6
+0000778963,AUGUSTINE ASSET MANAGEMENT INC,AUGUSTINE ASSET MANAGEMENT INC,0,,,1.1,10.7
+0000807985,Mason Hawkins,Southeastern Asset Management Inc,1,,,-6.2,13.3
+0000810716,FLIPPIN BRUCE & PORTER INC,FLIPPIN BRUCE & PORTER INC,0,,,-4.3,8.1
+0000811360,"Capital Investment Services of America, Inc.","Capital Investment Services of America, Inc.",0,,,-2.1,13.4
+0000811407,ASSET PLANNING SERVICES INC /LA/ /ADV,ASSET PLANNING SERVICES INC /LA/ /ADV,0,,,-2.2,9.8
+0000811454,WESTPORT ASSET MANAGEMENT INC,WESTPORT ASSET MANAGEMENT INC,0,,,-2.8,13.0
+0000813917,Bill Nygren,Harris Associates L P,1,,,-1.2,13.3
+0000819535,"Cornerstone Capital, Inc.","Cornerstone Capital, Inc.",0,,,-2.8,11.9
+0000820124,Harry Burn,Sound Shore Management Inc,1,,,-1.1,13.3
+0000844150,NatWest Group plc,NatWest Group plc,0,,,2.6,9.3
+0000846222,Greenhaven Associates,Greenhaven Associates Inc,1,,,1.6,13.4
+0000859804,David Rolfe,Wedgewood Partners Inc,1,,,0.5,13.3
+0000860176,MARK ASSET MANAGEMENT LP,MARK ASSET MANAGEMENT LP,0,,,4.1,12.8
+0000860561,EDGEWOOD MANAGEMENT LLC,EDGEWOOD MANAGEMENT LLC,0,,,0.9,13.3
+0000860580,STEWART & PATTEN CO LLC,STEWART & PATTEN CO LLC,0,,,-3.6,10.4
+0000860643,Thomas Russo,Gardner Russo & Quinn LLC,1,,,-1.7,13.3
+0000860645,MARVIN & PALMER ASSOCIATES INC,MARVIN & PALMER ASSOCIATES INC,0,,,0.6,10.6
+0000868491,CAPITAL GROWTH MANAGEMENT LP,CAPITAL GROWTH MANAGEMENT LP,0,,,-2.0,9.6
+0000869367,ROFFMAN MILLER ASSOCIATES INC /PA/,ROFFMAN MILLER ASSOCIATES INC /PA/,0,,,-1.5,13.1
+0000872162,BLACKHILL CAPITAL INC,BLACKHILL CAPITAL INC,0,,,1.3,13.2
+0000883511,"DUDLEY & SHANLEY, INC.","DUDLEY & SHANLEY, INC.",0,,,-2.7,13.2
+0000883965,Wallace Weitz,"Weitz Investment Management, Inc.",1,,,-3.1,13.3
+0000885118,AMERICAN ASSETS INC,AMERICAN ASSETS INC,0,,,-11.9,8.5
+0000887402,"GODSEY & GIBB, INC","GODSEY & GIBB, INC",0,,,-2.6,9.2
+0000889232,Investor AB,INVESTOR AB,1,,4,7.5,11.8
+0000893738,DELTA CAPITAL MANAGEMENT LLC,DELTA CAPITAL MANAGEMENT LLC,0,,,-2.4,12.1
+0000894205,PROFESSIONAL ADVISORY SERVICES INC,PROFESSIONAL ADVISORY SERVICES INC,0,,,-2.3,13.4
+0000894300,Robert and Reed Bender,BENDER ROBERT & ASSOCIATES,1,9,,4.7,13.2
+0000898382,Leon Cooperman,Cooperman Leon G,1,,,-8.9,13.3
+0000898399,KEMPNER CAPITAL MANAGEMENT INC.,KEMPNER CAPITAL MANAGEMENT INC.,0,,,-2.6,12.8
+0000900169,SPEECE THORSON CAPITAL GROUP INC,SPEECE THORSON CAPITAL GROUP INC,0,,,-3.1,13.4
+0000900973,"Winslow Capital Management, LLC","Winslow Capital Management, LLC",0,,,2.6,12.5
+0000904793,SANTA MONICA PARTNERS LP,SANTA MONICA PARTNERS LP,0,,,-0.4,8.4
+0000905567,Yacktman,Yacktman Asset Management LP,1,,,-0.7,13.4
+0000911270,GLYNN CAPITAL MANAGEMENT LLC,GLYNN CAPITAL MANAGEMENT LLC,0,,,4.2,13.4
+0000912160,WESTWOOD MANAGEMENT CORP /IL/,WESTWOOD MANAGEMENT CORP /IL/,0,,,3.4,10.8
+0000914976,Chris Niemczewski and Elise Hoffmann,MARSHFIELD ASSOCIATES,1,10,,3.5,13.3
+0000915191,Prem Watsa,Fairfax Financial Holdings Ltd,1,,,-9.6,13.3
+0000918893,ROSENBLUM SILVERMAN SUTTON S F INC /CA,ROSENBLUM SILVERMAN SUTTON S F INC /CA,0,,,1.2,12.8
+0000921669,Carl Icahn,Icahn Carl C,1,,,-16.0,13.3
+0000924171,OAKMONT Corp,OAKMONT Corp,0,,,1.0,13.3
+0000926833,WISCONSIN CAPITAL MANAGEMENT LLC,WISCONSIN CAPITAL MANAGEMENT LLC,0,,,-2.1,8.2
+0000926834,AVITY INVESTMENT MANAGEMENT INC.,AVITY INVESTMENT MANAGEMENT INC.,0,,,0.1,10.5
+0000928633,VONTOBEL ASSET MANAGEMENT INC,VONTOBEL ASSET MANAGEMENT INC,0,,,-1.4,11.1
+0000931097,CCM INVESTMENT ADVISERS LLC,CCM INVESTMENT ADVISERS LLC,0,,,-0.2,10.4
+0000932024,SKBA CAPITAL MANAGEMENT LLC,SKBA CAPITAL MANAGEMENT LLC,0,,,-2.1,13.3
+0000934639,Lee Ainslie,Maverick Capital Ltd,1,,,-1.7,13.3
+0000936753,John Rogers,"Ariel Investments, LLC",1,,,-0.9,13.3
+0000937522,SCHWERIN BOYLE CAPITAL MANAGEMENT INC,SCHWERIN BOYLE CAPITAL MANAGEMENT INC,0,,,-1.7,13.3
+0000939334,RIT CAPITAL PARTNERS PLC,RIT CAPITAL PARTNERS PLC,0,,,-8.2,10.0
+0000945631,EAGLE CAPITAL MANAGEMENT LLC,EAGLE CAPITAL MANAGEMENT LLC,0,,,1.7,13.3
+0000947996,Robert Olstein,"Olstein Capital Management, L.P.",1,,,-2.8,13.0
+0000949509,Howard Marks,Oaktree Capital Management LP,1,,,-2.1,13.4
+0001002152,"COMPASS CAPITAL MANAGEMENT, INC","COMPASS CAPITAL MANAGEMENT, INC",0,,,-0.2,13.3
+0001006364,Hardman Johnston Global Advisors LLC,Hardman Johnston Global Advisors LLC,0,,,-1.5,13.3
+0001006407,FISHMAN JAY A LTD/MI,FISHMAN JAY A LTD/MI,0,,,0.5,13.2
+0001006435,PIONEER TRUST BANK N A/OR,PIONEER TRUST BANK N A/OR,0,,,-1.4,13.4
+0001009005,SHAKER INVESTMENTS LLC/OH,SHAKER INVESTMENTS LLC/OH,0,,,0.8,12.8
+0001009207,D. E. Shaw,D. E. Shaw & Co,1,,,-0.2,13.3
+0001009262,"TRAN CAPITAL MANAGEMENT, L.P.","TRAN CAPITAL MANAGEMENT, L.P.",0,,,-0.2,12.3
+0001013538,EDGAR LOMAX CO/VA,EDGAR LOMAX CO/VA,0,,,-1.0,13.3
+0001013701,LAWSON KROEKER INVESTMENT MANAGEMENT INC/NE,LAWSON KROEKER INVESTMENT MANAGEMENT INC/NE,0,,,-1.8,13.4
+0001014315,CORTLAND ASSOCIATES INC/MO,CORTLAND ASSOCIATES INC/MO,0,,,-0.9,13.3
+0001016021,"EDMP, INC.","EDMP, INC.",0,,,-1.2,10.2
+0001016150,MORGENS WATERFALL VINTIADIS & CO INC,MORGENS WATERFALL VINTIADIS & CO INC,0,,,-0.1,12.7
+0001016287,David Katz,Matrix Asset Advisors Inc,1,,,-2.4,13.3
+0001020066,"SANDS CAPITAL MANAGEMENT, LLC","SANDS CAPITAL MANAGEMENT, LLC",0,,,-0.8,13.3
+0001020580,KEATING INVESTMENT COUNSELORS INC,KEATING INVESTMENT COUNSELORS INC,0,,,-2.9,13.3
+0001026720,WELLCOME TRUST LTD (THE) as trustee of the WELLCOME TRUST,WELLCOME TRUST LTD (THE) as trustee of the WELLCOME TRUST,0,,,-1.2,13.3
+0001027451,TIGER MANAGEMENT L.L.C.,TIGER MANAGEMENT L.L.C.,0,,,-2.5,10.1
+0001027796,Richard Pzena,Pzena Investment Management LLC,1,,,-3.4,13.3
+0001028074,MATTHEWS INTERNATIONAL CAPITAL MANAGEMENT LLC,MATTHEWS INTERNATIONAL CAPITAL MANAGEMENT LLC,0,,,-9.1,13.3
+0001029160,George Soros,Soros Fund Management,1,,,-7.4,13.3
+0001031972,ACADEMY CAPITAL MANAGEMENT,ACADEMY CAPITAL MANAGEMENT,0,,,-1.7,13.3
+0001033225,MCDONALD CAPITAL INVESTORS INC/CA,MCDONALD CAPITAL INVESTORS INC/CA,0,,,1.3,13.3
+0001034524,Polen Capital,Polen Capital Management LLC,1,,,-0.0,13.3
+0001036288,HILLMAN CO,HILLMAN CO,0,,,-1.5,11.9
+0001036325,Christopher Davis,Davis Selected Advisers,1,,,-0.3,13.3
+0001037389,Renaissance Technologies,Jim Simons' firm,1,,,-0.5,13.3
+0001037766,CALEDONIA INVESTMENTS PLC,CALEDONIA INVESTMENTS PLC,0,,,-1.2,13.4
+0001039565,Kahn Brothers,Kahn Brothers Group Inc,1,,,-5.2,13.3
+0001040273,Dan Loeb,Third Point LLC,1,,,-3.9,13.3
+0001044924,SAYBROOK CAPITAL /NC,SAYBROOK CAPITAL /NC,0,,,-3.3,13.3
+0001049648,SALEM CAPITAL MANAGEMENT INC,SALEM CAPITAL MANAGEMENT INC,0,,,-3.2,9.6
+0001050442,DISCIPLINED GROWTH INVESTORS INC /MN,DISCIPLINED GROWTH INVESTORS INC /MN,0,,,3.8,13.2
+0001050464,William Harnisch,PECONIC PARTNERS LLC,1,1,2,13.4,13.3
+0001051359,PAR CAPITAL MANAGEMENT INC,PAR CAPITAL MANAGEMENT INC,0,,,-4.1,13.3
+0001053914,PUZO MICHAEL J,PUZO MICHAEL J,0,,,-2.1,12.5
+0001054425,DILLON & ASSOCIATES INC,DILLON & ASSOCIATES INC,0,,,0.6,13.3
+0001055966,MARSICO CAPITAL MANAGEMENT LLC,MARSICO CAPITAL MANAGEMENT LLC,0,,,2.5,12.8
+0001056581,Jeffrey Gendell,GENDELL JEFFREY L,1,,1,17.5,13.2
+0001056831,Bruce Berkowitz,Fairholme Capital Management LLC,1,,,-1.9,13.3
+0001061165,Stephen Mandel,Lone Pine Capital LLC,1,,,-1.7,13.3
+0001061768,Seth Klarman,Baupost Group LLC,1,,,-9.6,13.3
+0001063296,Alex Roepers,"Atlantic Investment Management, Inc.",1,,,-14.2,13.3
+0001067926,Adelante Capital Management LLC,Adelante Capital Management LLC,0,,,-4.8,13.3
+0001067983,Warren Buffett,Berkshire Hathaway Inc,1,,,-2.8,13.3
+0001070134,Mairs & Power,Mairs & Power Inc,1,,,-1.7,13.3
+0001072843,"First Fiduciary Investment Counsel, Inc.","First Fiduciary Investment Counsel, Inc.",0,,,-3.8,13.4
+0001074273,CAPITAL MANAGEMENT CORP /VA,CAPITAL MANAGEMENT CORP /VA,0,,,-2.3,13.4
+0001076964,"Provident Investment Management, Inc.","Provident Investment Management, Inc.",0,,,-1.8,13.3
+0001078246,HUTCHINSON CAPITAL MANAGEMENT/CA,HUTCHINSON CAPITAL MANAGEMENT/CA,0,,,-5.3,13.1
+0001078635,WINDWARD CAPITAL MANAGEMENT CO /CA,WINDWARD CAPITAL MANAGEMENT CO /CA,0,,,-0.7,13.4
+0001079738,BIRINYI ASSOCIATES INC,BIRINYI ASSOCIATES INC,0,,,3.1,13.3
+0001080173,VAN STRUM & TOWNE INC.,VAN STRUM & TOWNE INC.,0,,,-3.5,10.1
+0001080201,VALICENTI ADVISORY SERVICES INC,VALICENTI ADVISORY SERVICES INC,0,,,0.2,13.4
+0001080523,Selway Asset Management,Selway Asset Management,0,,,-2.9,11.6
+0001081198,CYPRESS FUNDS LLC,CYPRESS FUNDS LLC,0,,,4.9,13.0
+0001084207,HENDLEY & CO INC,HENDLEY & CO INC,0,,,-0.7,13.4
+0001085227,JLB & ASSOCIATES INC,JLB & ASSOCIATES INC,0,,,0.4,13.1
+0001089707,LEDERER & ASSOCIATES INVESTMENT COUNSEL/CA,LEDERER & ASSOCIATES INVESTMENT COUNSEL/CA,0,,,-1.7,9.9
+0001093589,ALTA CAPITAL MANAGEMENT LLC/,ALTA CAPITAL MANAGEMENT LLC/,0,,,-1.8,11.5
+0001094499,MARTIN CURRIE LTD,MARTIN CURRIE LTD,0,,,-2.4,10.5
+0001096343,Thomas Gayner,Markel Group Inc.,1,,,-0.6,13.3
+0001099281,Third Avenue,Third Avenue Management LLC,1,,,-4.3,13.3
+0001103804,Viking Global,Viking Global Investors LP,1,,,0.2,13.3
+0001104366,MCDANIEL TERRY & CO,MCDANIEL TERRY & CO,0,,,-2.3,13.2
+0001104883,John Brennan,SIRIOS CAPITAL MANAGEMENT L P,1,4,,4.0,13.3
+0001105344,NORTH POINT PORTFOLIO MANAGERS CORP/OH,NORTH POINT PORTFOLIO MANAGERS CORP/OH,0,,,-2.5,13.3
+0001105471,BONNESS ENTERPRISES INC,BONNESS ENTERPRISES INC,0,,,1.4,13.4
+0001106129,Jensen Investment,Jensen Investment Management Inc,1,,,-1.2,13.4
+0001106500,JOHO CAPITAL LLC,JOHO CAPITAL LLC,0,,,-1.4,13.3
+0001108893,PENN DAVIS MCFARLAND INC,PENN DAVIS MCFARLAND INC,0,,,-1.4,13.3
+0001112520,Akre Capital,Akre Capital Management LLC,1,,,0.3,13.3
+0001114928,CAPITAL COUNSEL LLC/NY,CAPITAL COUNSEL LLC/NY,0,,,2.5,10.6
+0001115373,Christopher Bloomstran,Semper Augustus Investments Group LLC,1,,,0.8,13.3
+0001119032,HARVEY CAPITAL MANAGEMENT INC,HARVEY CAPITAL MANAGEMENT INC,0,,,1.4,13.4
+0001120048,STEGINSKY CAPITAL LLC,STEGINSKY CAPITAL LLC,0,,,2.2,9.8
+0001121908,INDEPENDENT INVESTORS INC,INDEPENDENT INVESTORS INC,0,,,2.4,13.3
+0001123803,BRANDYWINE TRUST CO,BRANDYWINE TRUST CO,0,,,-7.2,11.9
+0001124841,LATHROP INVESTMENT MANAGEMENT CO,LATHROP INVESTMENT MANAGEMENT CO,0,,,-1.8,13.4
+0001128286,BOURNE LENT ASSET MANAGEMENT INC,BOURNE LENT ASSET MANAGEMENT INC,0,,,3.1,11.5
+0001133219,MUHLENKAMP & CO INC,MUHLENKAMP & CO INC,0,,,-0.3,12.6
+0001134288,DE BURLO GROUP INC,DE BURLO GROUP INC,0,,,0.2,10.2
+0001134687,PRENTISS SMITH & CO INC,PRENTISS SMITH & CO INC,0,,,-3.2,8.1
+0001135730,Philippe Laffont,Coatue Management,1,,,1.6,13.3
+0001135778,Bill Miller,"Miller Value Partners, LLC",1,,,-1.7,13.3
+0001140436,PROVIDENT TRUST CO,PROVIDENT TRUST CO,0,,,-0.2,13.3
+0001142062,Arnold Van Den Berg,"Van Den Berg Management I, Inc",1,,,-6.6,13.3
+0001162781,HARVEY INVESTMENT CO LLC,HARVEY INVESTMENT CO LLC,0,,,-1.1,12.2
+0001162827,RBO & CO LLC,RBO & CO LLC,0,,,-5.1,10.1
+0001165797,Sarah Ketterer,Causeway Capital Management LLC,1,,,-2.6,13.3
+0001165805,WOODLEY FARRA MANION PORTFOLIO MANAGEMENT INC,WOODLEY FARRA MANION PORTFOLIO MANAGEMENT INC,0,,,-0.2,10.9
+0001166559,Gates Foundation Trust,Gates Foundation Trust,1,,,-2.0,13.3
+0001166573,TOWERVIEW LLC,TOWERVIEW LLC,0,,,-16.4,13.4
+0001167388,ALTRINSIC GLOBAL ADVISORS LLC,ALTRINSIC GLOBAL ADVISORS LLC,0,,,-5.1,13.3
+0001167483,Chase Coleman,Tiger Global Management LLC,1,,,-1.2,13.3
+0001168889,CARDEROCK CAPITAL MANAGEMENT INC,CARDEROCK CAPITAL MANAGEMENT INC,0,,,0.3,12.8
+0001171592,HAHN CAPITAL MANAGEMENT LLC,HAHN CAPITAL MANAGEMENT LLC,0,,,-2.4,13.3
+0001172779,Dock Street,DOCK STREET ASSET MANAGEMENT INC,1,,10,5.0,13.4
+0001173889,SANDER CAPITAL ADVISORS INC,SANDER CAPITAL ADVISORS INC,0,,,2.6,8.8
+0001179232,FOUNDATION RESOURCE MANAGEMENT INC,FOUNDATION RESOURCE MANAGEMENT INC,0,,,-3.1,13.3
+0001179392,Two Sigma,Two Sigma Investments,1,,,-0.5,13.3
+0001181544,GARLAND CAPITAL MANAGEMENT INC,GARLAND CAPITAL MANAGEMENT INC,0,,,-4.5,11.6
+0001193586,ADAMS STREET PARTNERS LLC,ADAMS STREET PARTNERS LLC,0,,,1.6,11.1
+0001214639,DSM CAPITAL PARTNERS LLC,DSM CAPITAL PARTNERS LLC,0,,,0.4,12.7
+0001214822,STEADFAST CAPITAL MANAGEMENT LP,STEADFAST CAPITAL MANAGEMENT LP,0,,,-0.1,12.8
+0001218254,BOYAR ASSET MANAGEMENT INC.,BOYAR ASSET MANAGEMENT INC.,0,,,-2.4,13.0
+0001218761,PENSIOENFONDS RAIL & OV,PENSIOENFONDS RAIL & OV,0,,,-2.2,11.4
+0001252007,"GRAYBILL WEALTH MANAGEMENT, LTD.","GRAYBILL WEALTH MANAGEMENT, LTD.",0,,,-1.1,12.9
+0001265376,George Kaiser Family Foundation,George Kaiser Family Foundation,0,,,-6.6,12.3
+0001269094,FOLKETRYGDFONDET,FOLKETRYGDFONDET,0,,,-5.2,11.8
+0001269786,Overbrook Management Corp,Overbrook Management Corp,0,,,-2.3,12.9
+0001272544,MONTGOMERY INVESTMENT MANAGEMENT INC,MONTGOMERY INVESTMENT MANAGEMENT INC,0,,,-3.4,12.8
+0001273087,Israel Englander,Millennium Management,1,,,-1.6,13.3
+0001274196,BEDRIJFSTAKPENSIOENFONDS VOOR DE MEDIA PNO,BEDRIJFSTAKPENSIOENFONDS VOOR DE MEDIA PNO,0,,,2.0,8.0
+0001275880,HARBOUR INVESTMENT MANAGEMENT LLC,HARBOUR INVESTMENT MANAGEMENT LLC,0,,,-1.8,12.6
+0001276853,WILKINS INVESTMENT COUNSEL INC,WILKINS INVESTMENT COUNSEL INC,0,,,-4.2,10.9
+0001277158,GRAND JEAN CAPITAL MANAGEMENT INC,GRAND JEAN CAPITAL MANAGEMENT INC,0,,,0.5,11.8
+0001277403,"Hamlin Capital Management, LLC","Hamlin Capital Management, LLC",0,,,-2.3,13.4
+0001278387,BROADWOOD CAPITAL INC,BROADWOOD CAPITAL INC,0,,,1.2,13.3
+0001279885,CINCINNATI INSURANCE CO,CINCINNATI INSURANCE CO,0,,,-1.6,13.4
+0001279888,CINCINNATI CASUALTY CO,CINCINNATI CASUALTY CO,0,,,-2.5,10.1
+0001279936,William Von Mueffling,Cantillon Capital Management LLC,1,,,0.6,13.4
+0001280043,SUMMITRY LLC,SUMMITRY LLC,0,,,-1.9,10.8
+0001280604,WEYBOSSET RESEARCH & MANAGEMENT LLC,WEYBOSSET RESEARCH & MANAGEMENT LLC,0,,,-1.2,13.2
+0001286295,"Profit Investment Management, LLC","Profit Investment Management, LLC",0,,,-2.4,9.5
+0001286534,WINSLOW ASSET MANAGEMENT INC,WINSLOW ASSET MANAGEMENT INC,0,,,-2.2,13.3
+0001290668,"Sustainable Growth Advisers, LP","Sustainable Growth Advisers, LP",0,,,-1.7,13.3
+0001291424,"American Trust Investment Advisors, LLC","American Trust Investment Advisors, LLC",0,,,-0.3,9.6
+0001308685,"Stack Financial Management, Inc","Stack Financial Management, Inc",0,,,-1.4,13.4
+0001308778,"America First Investment Advisors, LLC","America First Investment Advisors, LLC",0,,,0.0,8.7
+0001313473,Canal Insurance CO,Canal Insurance CO,0,,,-4.4,13.3
+0001313978,"Permit Capital, LLC","Permit Capital, LLC",0,,,3.7,13.3
+0001314273,Nancy Kukacka,Avalon Global Asset Management LLC,1,6,,6.2,12.8
+0001314376,Broderick Brian C,Broderick Brian C,0,,,-1.0,12.0
+0001314377,Kidder Stephen W,Kidder Stephen W,0,,,-1.4,13.1
+0001314620,Hillman Capital,"Hillman Capital Management, Inc.",1,,,-7.6,13.3
+0001315059,Suncoast Equity Management,Suncoast Equity Management,0,,,-0.6,12.2
+0001315269,"Scott & Selber, Inc.","Scott & Selber, Inc.",0,,,1.9,12.6
+0001315765,CEDAR ROCK CAPITAL LTD,CEDAR ROCK CAPITAL LTD,0,,,2.5,8.8
+0001317208,"TSP Capital Management Group, LLC","TSP Capital Management Group, LLC",0,,,-3.8,13.4
+0001317209,"TAURUS ASSET MANAGEMENT, LLC","TAURUS ASSET MANAGEMENT, LLC",0,,,-2.0,10.1
+0001317253,"Minneapolis Portfolio Management Group, LLC","Minneapolis Portfolio Management Group, LLC",0,,,0.1,13.4
+0001317588,Abrams Bison,"Abrams Bison Investments, LLC",1,,,4.5,13.3
+0001317679,Impala Asset Management LLC,Impala Asset Management LLC,0,,,-2.6,13.0
+0001319998,Southpoint Capital Advisors LP,Southpoint Capital Advisors LP,0,,,-0.3,13.3
+0001322853,"Foyston, Gordon & Payne Inc","Foyston, Gordon & Payne Inc",0,,,-2.9,13.2
+0001323255,APG Asset Management US Inc.,APG Asset Management US Inc.,0,,,-6.8,11.4
+0001323414,PACIFIC HEIGHTS ASSET MANAGEMENT LLC,PACIFIC HEIGHTS ASSET MANAGEMENT LLC,0,,,1.5,13.4
+0001324022,COHEN LAWRENCE B,COHEN LAWRENCE B,0,,,-0.5,10.5
+0001325447,First Eagle,"First Eagle Investment Management, LLC",1,,,-2.0,13.3
+0001331875,"Fidelity National Financial, Inc.","Fidelity National Financial, Inc.",0,,,-13.1,13.3
+0001334199,"Cambridge Financial Group, Inc.","Cambridge Financial Group, Inc.",0,,,1.7,12.4
+0001334429,BIGLARI CAPITAL CORP.,BIGLARI CAPITAL CORP.,0,,,-7.6,12.8
+0001336528,"Pershing Square Capital Management, L.P.","Pershing Square Capital Management, L.P.",0,,,-1.5,13.1
+0001340807,"Bares Capital Management, Inc.","Bares Capital Management, Inc.",0,,,-11.2,12.8
+0001344114,Waverton Investment Management Ltd,Waverton Investment Management Ltd,0,,,0.3,9.5
+0001345471,Nelson Peltz,"Trian Fund Management, L.P.",1,,,-2.9,13.3
+0001347683,"Haverford Financial Services, Inc.","Haverford Financial Services, Inc.",0,,,-2.4,13.4
+0001349434,"LOCUST WOOD CAPITAL ADVISERS, LLC","LOCUST WOOD CAPITAL ADVISERS, LLC",0,,,0.7,13.4
+0001350585,"Coho Partners, Ltd.","Coho Partners, Ltd.",0,,,-4.0,12.5
+0001350694,Bridgewater,Bridgewater Associates,1,,,-5.2,13.3
+0001350780,Private Capital Advisors,"Private Capital Advisors, Inc.",1,,9,5.3,8.3
+0001351431,Matthew 25 Management Corp,Matthew 25 Management Corp,0,,,-0.9,13.3
+0001351950,Findlay Park Partners LLP,Findlay Park Partners LLP,0,,,-0.5,11.6
+0001353318,Progressive Investment Management Corp,Progressive Investment Management Corp,0,,,-0.1,12.0
+0001353394,Gladstone Capital Management LLP,Gladstone Capital Management LLP,0,,,5.3,10.7
+0001356202,Point Windward Advisors Inc.,Point Windward Advisors Inc.,0,,,-1.9,10.9
+0001356513,"Westwood Global Investments, LLC","Westwood Global Investments, LLC",0,,,-9.9,12.4
+0001358706,David Abrams,"Abrams Capital Management, L.P.",1,,,-2.8,13.3
+0001361974,"Beutel, Goodman & Co Ltd.","Beutel, Goodman & Co Ltd.",0,,,-4.1,11.8
+0001362255,"GOODNOW INVESTMENT GROUP, LLC","GOODNOW INVESTMENT GROUP, LLC",0,,,1.8,13.3
+0001369702,AMI ASSET MANAGEMENT CORP,AMI ASSET MANAGEMENT CORP,0,,,-0.2,13.4
+0001375534,GENERATION INVESTMENT MANAGEMENT LLP,GENERATION INVESTMENT MANAGEMENT LLP,0,,,0.3,13.3
+0001376879,AKO Capital,AKO Capital LLP,1,,,-0.7,9.9
+0001377581,First Pacific Advisors,"First Pacific Advisors, LP",1,,,1.2,13.3
+0001384982,"Columbus Hill Capital Management, L.P.","Columbus Hill Capital Management, L.P.",0,,,1.1,13.3
+0001385702,MAK CAPITAL ONE LLC,MAK CAPITAL ONE LLC,0,,,3.2,11.8
+0001386364,"Harrington Investments, INC","Harrington Investments, INC",0,,,-1.6,8.5
+0001386929,"Adams Asset Advisors, LLC","Adams Asset Advisors, LLC",0,,,-7.8,13.2
+0001387304,"Richard C. Young & CO., LTD.","Richard C. Young & CO., LTD.",0,,,-3.4,13.3
+0001387366,"Ensemble Capital Management, LLC","Ensemble Capital Management, LLC",0,,,0.9,11.6
+0001388028,"REIK & CO., LLC","REIK & CO., LLC",0,,,-3.4,13.3
+0001388437,Paragon Capital Management LLC,Paragon Capital Management LLC,0,,,-2.2,12.7
+0001389403,Francis Chou,Chou Associates Management Inc.,1,,,-12.2,13.3
+0001389875,Newbrook Capital Advisors LP,Newbrook Capital Advisors LP,0,,,2.2,13.3
+0001390063,"Westchester Capital Management, Inc.","Westchester Capital Management, Inc.",0,,,-0.0,13.3
+0001399706,South Street Advisors LLC,South Street Advisors LLC,0,,,0.7,13.3
+0001409765,Guinness Atkinson Asset Management Inc,Guinness Atkinson Asset Management Inc,0,,,1.7,11.1
+0001410833,"Night Owl Capital Management, LLC","Night Owl Capital Management, LLC",0,,,4.0,13.3
+0001418814,ValueAct,"ValueAct Holdings, L.P.",1,,,1.2,13.3
+0001419999,MAR VISTA INVESTMENT PARTNERS LLC,MAR VISTA INVESTMENT PARTNERS LLC,0,,,-1.2,13.4
+0001420816,"Telemark Asset Management, LLC","Telemark Asset Management, LLC",0,,,0.6,13.3
+0001423053,Ken Griffin,Citadel Advisors,1,,,-1.8,13.3
+0001424381,"LAKEWOOD CAPITAL MANAGEMENT, LP","LAKEWOOD CAPITAL MANAGEMENT, LP",0,,,-3.0,13.3
+0001425649,"MIG Capital, LLC","MIG Capital, LLC",0,,,-1.5,12.8
+0001426092,Longview Partners (Guernsey) LTD,Longview Partners (Guernsey) LTD,0,,,-1.2,13.4
+0001426318,PCJ Investment Counsel Ltd.,PCJ Investment Counsel Ltd.,0,,,-2.9,13.3
+0001426327,"Scheer, Rowlett & Associates Investment Management Ltd.","Scheer, Rowlett & Associates Investment Management Ltd.",0,,,-4.1,13.3
+0001426398,Focused Investors LLC,Focused Investors LLC,0,,,-1.8,13.3
+0001426749,Quincy Lee,"Ancient Art, L.P.",1,5,5,8.7,13.3
+0001426755,"J.P. Marvel Investment Advisors, LLC","J.P. Marvel Investment Advisors, LLC",0,,,0.3,10.9
+0001426763,Cincinnati Specialty Underwriters Insurance CO,Cincinnati Specialty Underwriters Insurance CO,0,,,4.0,9.6
+0001426774,R.M.SINCERBEAUX CAPITAL MANAGEMENT LLC,R.M.SINCERBEAUX CAPITAL MANAGEMENT LLC,0,,,-0.1,11.9
+0001426857,SIB LLC,SIB LLC,0,,,-2.1,11.8
+0001426859,Ruffer LLP,Ruffer LLP,0,,,1.1,11.5
+0001427008,"Smead Capital Management, Inc.","Smead Capital Management, Inc.",0,,,-0.2,13.3
+0001427119,Meritage Group LP,Meritage Group LP,0,,,1.1,13.3
+0001428569,Holowesko Partners Ltd.,Holowesko Partners Ltd.,0,,,0.5,13.3
+0001430681,Hayek Kallen Investment Management,Hayek Kallen Investment Management,0,,,-3.4,13.3
+0001447228,"Yiheng Capital Management, L.P.","Yiheng Capital Management, L.P.",0,,,-4.5,10.8
+0001452208,CACTI ASSET MANAGEMENT LLC,CACTI ASSET MANAGEMENT LLC,0,,,-1.4,13.3
+0001452689,"Valiant Capital Management, L.P.","Valiant Capital Management, L.P.",0,,,1.5,13.3
+0001454424,Archon Partners LLC,Archon Partners LLC,0,,,-1.4,13.3
+0001454502,Triple Frond,Triple Frond Partners LLC,1,,,1.1,13.4
+0001454949,Poplar Forest Capital LLC,Poplar Forest Capital LLC,0,,,-3.4,11.9
+0001455176,"Biondo Investment Advisors, LLC","Biondo Investment Advisors, LLC",0,,,-0.1,13.4
+0001455253,"HS Management Partners, LLC","HS Management Partners, LLC",0,,,0.8,13.4
+0001455288,Shelter Mutual Insurance Co,Shelter Mutual Insurance Co,0,,,-3.1,13.4
+0001463746,"SCHARF INVESTMENTS, LLC","SCHARF INVESTMENTS, LLC",0,,,-2.5,13.3
+0001468395,"Crestwood Capital Management, L.P.","Crestwood Capital Management, L.P.",0,,,0.7,13.3
+0001469026,"HMI Capital Management, L.P.","HMI Capital Management, L.P.",0,,,-2.3,13.3
+0001470766,HSG Holding Ltd,HSG Holding Ltd,0,,,-19.4,12.2
+0001472850,Alex Duran,"Permian Investment Partners, LP",1,2,3,7.3,12.6
+0001475150,Randolph Co Inc,Randolph Co Inc,0,,,-0.9,13.4
+0001475373,SECTOR GAMMA AS,SECTOR GAMMA AS,0,,,0.3,13.3
+0001475940,MONTRUSCO BOLTON INVESTMENTS INC.,MONTRUSCO BOLTON INVESTMENTS INC.,0,,,-3.1,13.3
+0001476329,Nexus Investment Management ULC,Nexus Investment Management ULC,0,,,-1.9,13.4
+0001477872,Saratoga Research & Investment Management,Saratoga Research & Investment Management,0,,,-1.3,13.1
+0001481669,EdgePoint Investment Group Inc.,EdgePoint Investment Group Inc.,0,,,-1.1,13.4
+0001482171,DAVIS-REA LTD.,DAVIS-REA LTD.,0,,,-0.9,13.1
+0001483503,TB Alternative Assets Ltd.,TB Alternative Assets Ltd.,0,,,-11.9,12.7
+0001483866,Independent Franchise Partners LLP,Independent Franchise Partners LLP,0,,,1.6,13.4
+0001484043,ITHAKA GROUP LLC,ITHAKA GROUP LLC,0,,,2.0,13.3
+0001484047,BloombergSen Inc.,BloombergSen Inc.,0,,,-2.9,13.3
+0001484150,Lindsell Train,Lindsell Train Ltd,1,,,-0.1,13.3
+0001484429,Alecta Tjanstepension Omsesidigt,Alecta Tjanstepension Omsesidigt,0,,,-0.8,11.7
+0001489933,David Einhorn,"DME Capital Management, LP",1,,,,
+0001490429,"First Long Island Investors, LLC","First Long Island Investors, LLC",0,,,-1.0,13.3
+0001499094,ClearBridge Investments Ltd,ClearBridge Investments Ltd,0,,,-5.5,10.8
+0001503174,"SRS Investment Management, LLC","SRS Investment Management, LLC",0,,,4.9,13.3
+0001503269,Heathbridge Capital Management Ltd.,Heathbridge Capital Management Ltd.,0,,,-2.9,13.3
+0001505183,Stockbridge Partners LLC,Stockbridge Partners LLC,0,,,2.2,13.3
+0001505207,THOMAS STORY & SON LLC,THOMAS STORY & SON LLC,0,,,-0.7,13.3
+0001505961,"Decatur Capital Management, Inc.","Decatur Capital Management, Inc.",0,,,2.4,13.2
+0001507683,"RWWM, Inc.","RWWM, Inc.",0,,,-0.2,13.4
+0001508097,"Sanders Capital, LLC","Sanders Capital, LLC",0,,,2.9,13.4
+0001508822,"ACR Alpine Capital Research, LLC","ACR Alpine Capital Research, LLC",0,,,0.5,13.3
+0001509508,Renaissance Investment Group LLC,Renaissance Investment Group LLC,0,,,-0.4,13.4
+0001509973,"BRIGHT ROCK CAPITAL MANAGEMENT, LLC","BRIGHT ROCK CAPITAL MANAGEMENT, LLC",0,,,-2.1,13.3
+0001510668,Crystal Rock Capital Management,Crystal Rock Capital Management,0,,,-0.4,13.2
+0001511098,Baskin Financial Services Inc.,Baskin Financial Services Inc.,0,,,-1.8,13.4
+0001511881,Theleme Partners LLP,Theleme Partners LLP,0,,,1.6,13.3
+0001511888,"Martin Investment Management, LLC","Martin Investment Management, LLC",0,,,-2.5,13.3
+0001512171,"Route One Investment Company, L.P.","Route One Investment Company, L.P.",0,,,-0.5,13.3
+0001512173,"MAPLELANE CAPITAL, LLC","MAPLELANE CAPITAL, LLC",0,,,1.4,13.3
+0001512367,SeaTown Holdings Pte. Ltd.,SeaTown Holdings Pte. Ltd.,0,,,-2.1,12.9
+0001512746,"STONE RUN CAPITAL, LLC","STONE RUN CAPITAL, LLC",0,,,-1.5,12.6
+0001512978,Brookmont Capital Management,Brookmont Capital Management,0,,,-3.4,13.4
+0001513137,INCA Investments LLC,INCA Investments LLC,0,,,-4.0,13.2
+0001517429,"Reliant Investment Management, LLC","Reliant Investment Management, LLC",0,,,-1.5,12.5
+0001517857,Soroban Capital Partners LP,Soroban Capital Partners LP,0,,,0.5,13.2
+0001518235,"Cardinal Capital Management, Inc.","Cardinal Capital Management, Inc.",0,,,-3.8,12.6
+0001518934,"Stanley Capital Management, LLC","Stanley Capital Management, LLC",0,,,-1.3,11.7
+0001525109,"Wills Financial Group, Inc.","Wills Financial Group, Inc.",0,,,-4.5,11.1
+0001532262,"Greenbrier Partners Capital Management, LLC","Greenbrier Partners Capital Management, LLC",0,,,5.1,13.3
+0001532472,"Centre Asset Management, LLC","Centre Asset Management, LLC",0,,,1.3,11.0
+0001534259,Partners Group Holding AG,Partners Group Holding AG,0,,,-12.0,12.4
+0001534561,"Vantage Investment Partners, LLC","Vantage Investment Partners, LLC",0,,,-4.0,13.2
+0001535472,Corvex Management LP,Corvex Management LP,0,,,-1.5,13.3
+0001536105,Barrenjoey Investment Management Ltd,Barrenjoey Investment Management Ltd,0,,,1.3,9.4
+0001536411,Stanley Druckenmiller,Duquesne Family Office,1,3,7,6.3,13.3
+0001537530,"SCGE MANAGEMENT, L.P.","SCGE MANAGEMENT, L.P.",0,,,4.8,13.3
+0001538653,Prescott General Partners LLC,Prescott General Partners LLC,0,,,-8.2,13.3
+0001540531,12 West Capital Management LP,12 West Capital Management LP,0,,,-5.5,13.3
+0001540866,Tom Bancroft,Makaira Partners LLC,1,,,-2.4,12.8
+0001541399,"Ramsay, Stattman, Vela & Price, Inc.","Ramsay, Stattman, Vela & Price, Inc.",0,,,-2.2,13.3
+0001541448,Veritas Asset Management LLP,Veritas Asset Management LLP,0,,,-0.5,13.3
+0001541617,Brad Gerstner,Altimeter Capital,1,,,-2.9,13.3
+0001542294,"Third Security, LLC","Third Security, LLC",0,,,-26.1,9.6
+0001542302,LYRICAL ASSET MANAGEMENT LP,LYRICAL ASSET MANAGEMENT LP,0,,,0.1,13.3
+0001543170,SPRUCE HOUSE INVESTMENT MANAGEMENT LLC,SPRUCE HOUSE INVESTMENT MANAGEMENT LLC,0,,,9.7,11.8
+0001545812,"CORDA Investment Management, LLC.","CORDA Investment Management, LLC.",0,,,-3.5,13.3
+0001549575,Mohnish Pabrai,"Dalal Street, LLC",1,,,-10.2,13.3
+0001553733,Glenn Greenberg,"Brave Warrior Advisors, LLC",1,,,-1.3,13.3
+0001553936,TYBOURNE CAPITAL MANAGEMENT (HK) LTD,TYBOURNE CAPITAL MANAGEMENT (HK) LTD,0,,,5.4,11.8
+0001554656,Raub Brock Capital Management LP,Raub Brock Capital Management LP,0,,,-3.4,13.4
+0001556245,Sandhill Capital Partners LLC,Sandhill Capital Partners LLC,0,,,0.7,12.7
+0001556785,Vulcan Value,"Vulcan Value Partners, LLC",1,,,-0.8,13.3
+0001558971,"Tekne Capital Management, LLC","Tekne Capital Management, LLC",0,,,-5.8,12.2
+0001559771,Glenn Welling,Engaged Capital LLC,1,,,-12.1,12.8
+0001567195,Incline Global Management LLC,Incline Global Management LLC,0,,,-3.6,13.1
+0001568621,"Broad Run Investment Management, LLC","Broad Run Investment Management, LLC",0,,,-2.5,13.3
+0001568788,Palestra Capital Management LLC,Palestra Capital Management LLC,0,,,-1.1,13.3
+0001569036,Covington Investment Advisors Inc.,Covington Investment Advisors Inc.,0,,,-1.8,13.1
+0001569064,"MONTANOVA CAPITAL, LLC","MONTANOVA CAPITAL, LLC",0,,,0.3,11.9
+0001569102,"A. D. Beadell Investment Counsel, Inc.","A. D. Beadell Investment Counsel, Inc.",0,,,-2.1,12.3
+0001569174,VANTAGE WEALTH,VANTAGE WEALTH,0,,,-0.2,12.7
+0001569205,Terry Smith,Fundsmith LLP,1,,,1.2,13.4
+0001569453,"F&V Capital Management, LLC","F&V Capital Management, LLC",0,,,-0.7,13.3
+0001570253,QV Investors Inc.,QV Investors Inc.,0,,,-3.2,12.7
+0001574886,"Teewinot Capital Advisers, L.L.C.","Teewinot Capital Advisers, L.L.C.",0,,,1.2,12.8
+0001574947,COMGEST GLOBAL INVESTORS S.A.S.,COMGEST GLOBAL INVESTORS S.A.S.,0,,,-1.5,11.8
+0001575662,Lionstone Capital Management LLC,Lionstone Capital Management LLC,0,,,-0.9,13.3
+0001577774,Regal Partners Ltd,Regal Partners Ltd,0,,,4.0,13.0
+0001579254,"East Coast Asset Management, LLC.","East Coast Asset Management, LLC.",0,,,2.5,10.6
+0001581811,John Armitage,Egerton Capital (UK) LLP,1,,,0.4,13.1
+0001582633,Kiltearn Partners LLP,Kiltearn Partners LLP,0,,,-3.2,12.8
+0001584691,Global Alpha Capital Management Ltd.,Global Alpha Capital Management Ltd.,0,,,-5.7,11.7
+0001584801,"YCG, LLC","YCG, LLC",0,,,-0.9,13.3
+0001585828,"FOUNDERS CAPITAL MANAGEMENT, LLC","FOUNDERS CAPITAL MANAGEMENT, LLC",0,,,-0.3,12.9
+0001587643,Nepsis Inc.,Nepsis Inc.,0,,,-2.8,12.7
+0001590531,"Foxhaven Asset Management, LP","Foxhaven Asset Management, LP",0,,,0.8,12.8
+0001591744,"Shellback Capital, LP","Shellback Capital, LP",0,,,0.7,9.9
+0001592579,Trinity Street Asset Management LLP,Trinity Street Asset Management LLP,0,,,-3.6,12.9
+0001592615,Page Arthur B,Page Arthur B,0,,,-0.7,8.4
+0001592616,Notis-McConarty Edward,Notis-McConarty Edward,0,,,-1.5,10.0
+0001593688,M. Kraus & Co,M. Kraus & Co,0,,,-1.9,12.9
+0001595880,Junto Capital Management LP,Junto Capital Management LP,0,,,4.0,11.8
+0001596055,"Silver Lake Advisory, LLC","Silver Lake Advisory, LLC",0,,,-5.0,9.9
+0001596452,Sivik Global Healthcare LLC,Sivik Global Healthcare LLC,0,,,-1.6,12.9
+0001596510,PARK PRESIDIO CAPITAL LLC,PARK PRESIDIO CAPITAL LLC,0,,,-1.2,11.8
+0001597089,"Loudon Investment Management, LLC","Loudon Investment Management, LLC",0,,,-2.9,12.6
+0001598011,Moreno Evelyn V,Moreno Evelyn V,0,,,-1.6,8.3
+0001598177,HOERTKORN RICHARD CHARLES,HOERTKORN RICHARD CHARLES,0,,,0.5,12.7
+0001598245,"Lodge Hill Capital, LLC","Lodge Hill Capital, LLC",0,,,-0.0,12.8
+0001598352,"R.H. Dinel Investment Counsel, Inc.","R.H. Dinel Investment Counsel, Inc.",0,,,-4.4,9.2
+0001598379,WILSEY ASSET MANAGEMENT INC,WILSEY ASSET MANAGEMENT INC,0,,,-0.2,12.8
+0001599016,"Rench Wealth Management, Inc.","Rench Wealth Management, Inc.",0,,,-1.5,12.8
+0001599468,Crossvault Capital Management LLC,Crossvault Capital Management LLC,0,,,0.2,8.8
+0001599469,BANK PICTET & CIE (ASIA) LTD,BANK PICTET & CIE (ASIA) LTD,0,,,-2.0,10.4
+0001599670,Barbara Oil Co.,Barbara Oil Co.,0,,,-2.0,12.2
+0001599746,"Hamilton Point Investment Advisors, LLC","Hamilton Point Investment Advisors, LLC",0,,,-1.0,9.3
+0001599760,"HAMEL ASSOCIATES, INC.","HAMEL ASSOCIATES, INC.",0,,,-2.9,12.8
+0001599923,Community Bank of Raymore,Community Bank of Raymore,0,,,-5.8,11.9
+0001600285,"BlueSpruce Investments, LP","BlueSpruce Investments, LP",0,,,2.1,12.6
+0001600999,"MANAGED ASSET PORTFOLIOS, LLC","MANAGED ASSET PORTFOLIOS, LLC",0,,,-1.3,12.8
+0001601407,Troy Asset Management Ltd,Troy Asset Management Ltd,0,,,-0.6,10.7
+0001603466,Steve Cohen,Point72 Asset Management,1,,,-0.9,12.3
+0001606134,"SCHOLTZ & COMPANY, LLC","SCHOLTZ & COMPANY, LLC",0,,,-3.1,11.3
+0001606430,"Two Creeks Capital Management, LP","Two Creeks Capital Management, LP",0,,,-2.7,11.8
+0001607841,"SC US (TTGP), LTD.","SC US (TTGP), LTD.",0,,,1.6,11.4
+0001608485,LANSDOWNE PARTNERS (UK) LLP,LANSDOWNE PARTNERS (UK) LLP,0,,,0.4,12.3
+0001609098,Darsana Capital Partners LP,Darsana Capital Partners LP,0,,,1.4,11.8
+0001611519,PARUS FINANCE (UK) Ltd,PARUS FINANCE (UK) Ltd,0,,,1.2,12.3
+0001612389,Resolution Capital Ltd,Resolution Capital Ltd,0,,,-5.0,12.3
+0001618824,"Muzinich & Co., Inc.","Muzinich & Co., Inc.",0,,,-6.3,11.8
+0001620081,"Long Road Investment Counsel, LLC","Long Road Investment Counsel, LLC",0,,,-1.8,11.8
+0001626757,NIXON PEABODY TRUST CO,NIXON PEABODY TRUST CO,0,,,-1.4,8.1
+0001630363,PM CAPITAL Ltd,PM CAPITAL Ltd,0,,,7.5,8.8
+0001631014,AltaRock,AltaRock Partners LP,1,,,4.7,11.8
+0001631664,Norbert Lou,Punch Card Management L.P.,1,,,-8.2,11.1
+0001632096,"JACOBSON & SCHMITT ADVISORS, LLC","JACOBSON & SCHMITT ADVISORS, LLC",0,,,-1.7,11.9
+0001632574,WFM ASIA (BVI) Ltd,WFM ASIA (BVI) Ltd,0,,,-4.1,11.6
+0001632665,Taylor Frigon Capital Management LLC,Taylor Frigon Capital Management LLC,0,,,0.4,9.2
+0001632715,"Ashe Capital Management, LP","Ashe Capital Management, LP",0,,,-3.0,11.8
+0001632802,"BUTENSKY & COHEN FINANCIAL SECURITY, INC","BUTENSKY & COHEN FINANCIAL SECURITY, INC",0,,,-2.0,9.1
+0001633969,Cryder Capital Partners LLP,Cryder Capital Partners LLP,0,,,1.1,11.8
+0001634255,Charles-Lim Capital Ltd,Charles-Lim Capital Ltd,0,,,-13.3,10.1
+0001635663,"Steamboat Capital Partners, LLC","Steamboat Capital Partners, LLC",0,,,1.2,10.4
+0001635999,Think Investments LP,Think Investments LP,0,,,-0.9,11.6
+0001641643,"Eliot Finkel Investment Counsel, LLC","Eliot Finkel Investment Counsel, LLC",0,,,-2.7,10.5
+0001641864,Francois Rochon,Giverny Capital Inc.,1,,,-3.4,11.6
+0001641992,LGT CAPITAL PARTNERS LTD.,LGT CAPITAL PARTNERS LTD.,0,,,0.1,11.6
+0001647251,Chris Hohn,TCI Fund Management Ltd,1,,,1.6,11.3
+0001649339,Michael Burry,"Scion Asset Management, LLC",1,,,9.5,10.0
+0001650142,Bristol Gate Capital Partners Inc.,Bristol Gate Capital Partners Inc.,0,,,-2.0,11.3
+0001654648,CAT ROCK CAPITAL MANAGEMENT LP,CAT ROCK CAPITAL MANAGEMENT LP,0,,,-2.4,10.8
+0001656456,David Tepper,Appaloosa LP,1,,,0.8,10.6
+0001657111,NS Partners Ltd,NS Partners Ltd,0,,,-3.2,9.1
+0001657335,Bryan Lawrence,"Oakcliff Capital Partners, LP",1,,,2.0,9.6
+0001663865,Orbis Allan Gray Ltd,Orbis Allan Gray Ltd,0,,,0.8,10.6
+0001664492,Tiger Pacific Capital LP,Tiger Pacific Capital LP,0,,,-8.1,10.8
+0001664713,Intermede Investment Partners Ltd,Intermede Investment Partners Ltd,0,,,-0.9,10.8
+0001664771,Sitrin Capital Management LLC,Sitrin Capital Management LLC,0,,,1.4,10.9
+0001666470,Baker Chad R,Baker Chad R,0,,,-0.7,10.8
+0001670104,BLS CAPITAL FONDSMAEGLERSELSKAB A/S,BLS CAPITAL FONDSMAEGLERSELSKAB A/S,0,,,-0.2,10.6
+0001671657,Pat Dorsey,"Dorsey Asset Management, LLC",1,,,5.4,9.9
+0001675884,Jamie Sterne,Skye Global Management LP,1,8,,5.2,8.8
+0001681004,Bell Asset Management Ltd,Bell Asset Management Ltd,0,,,-2.1,8.8
+0001681596,Maple-Brown Abbott Ltd,Maple-Brown Abbott Ltd,0,,,-6.0,9.1
+0001685771,EQUITY INVESTMENT CORP,EQUITY INVESTMENT CORP,0,,,-1.2,9.9
+0001686776,Northcape Capital Pty Ltd,Northcape Capital Pty Ltd,0,,,1.7,9.7
+0001687241,Castle Hook Partners LP,Castle Hook Partners LP,0,,,-3.1,9.8
+0001688774,GFI Investment Counsel Ltd.,GFI Investment Counsel Ltd.,0,,,-0.0,9.8
+0001691982,"Bowie Capital Management, LLC","Bowie Capital Management, LLC",0,,,-0.7,9.8
+0001694127,"LFL Advisers, LLC","LFL Advisers, LLC",0,,,2.4,9.8
+0001694284,"Tandem Investment Advisors, Inc.","Tandem Investment Advisors, Inc.",0,,,-2.7,9.7
+0001694896,"Benson Investment Management Company, Inc.","Benson Investment Management Company, Inc.",0,,,1.4,9.3
+0001696438,Round Hill Asset Management,Round Hill Asset Management,0,,,-3.5,9.8
+0001697233,Rajiv Jain,GQG Partners LLC,1,7,8,5.2,9.6
+0001697591,Clifford Sosin,"CAS Investment Partners, LLC",1,,,6.3,8.8
+0001697748,Cathie Wood,ARK Invest,1,,,-0.6,9.8
+0001697848,"Woodson Capital Management, LP","Woodson Capital Management, LP",0,,,2.1,9.6
+0001697868,Valley Forge,"Valley Forge Capital Management, LP",1,,,3.4,9.8
+0001698060,GOBI CAPITAL LLC,GOBI CAPITAL LLC,0,,,1.1,9.8
+0001698068,"Capco Asset Management, LLC","Capco Asset Management, LLC",0,,,1.1,9.8
+0001698926,Adalta Capital Management LLC,Adalta Capital Management LLC,0,,,-5.0,8.6
+0001708139,Milestone Resources Group Ltd,Milestone Resources Group Ltd,0,,,-0.6,8.2
+0001709323,Li Lu,Himalaya Capital Management LLC,1,,,-4.8,9.3
+0001712686,"Broadleaf Partners, LLC","Broadleaf Partners, LLC",0,,,2.9,8.9
+0001714267,THAMES CAPITAL MANAGEMENT LLC,THAMES CAPITAL MANAGEMENT LLC,0,,,0.2,8.8
+0001715228,"Wealth Advisors of Tampa Bay, LLC","Wealth Advisors of Tampa Bay, LLC",0,,,-1.8,8.1
+0001720792,Ruane Cunniff,"Ruane, Cunniff & Goldfarb L.P.",1,,,-1.3,8.6
+0001722329,"Newport Trust Company, LLC","Newport Trust Company, LLC",0,,,-7.9,8.8
+0001727573,McCollum Christoferson Group LLC,McCollum Christoferson Group LLC,0,,,-3.8,8.9
+0001727862,Neumann Advisory Hong Kong Ltd,Neumann Advisory Hong Kong Ltd,0,,,-4.2,8.9
+0001729048,"Nicollet Investment Management, Inc.","Nicollet Investment Management, Inc.",0,,,0.9,8.8
+0001729049,"Pegasus Asset Management, Inc.","Pegasus Asset Management, Inc.",0,,,-0.3,8.6
+0001729269,Westwind Capital,Westwind Capital,0,,,-2.3,8.9
+0001730478,"Ironvine Capital Partners, LLC","Ironvine Capital Partners, LLC",0,,,-2.5,8.8
+0001730525,Maj Invest Holding A/S,Maj Invest Holding A/S,0,,,0.4,8.4
+0001730565,UNIO CAPITAL LLC,UNIO CAPITAL LLC,0,,,0.3,8.4
+0001730580,Harbor Island Capital LLC,Harbor Island Capital LLC,0,,,3.0,8.7
+0001730754,Aubrey Capital Management Ltd,Aubrey Capital Management Ltd,0,,,-9.0,8.8
+0001730818,"Baugh & Associates, LLC","Baugh & Associates, LLC",0,,,-1.7,8.8
+0001731012,Alphinity Investment Management Pty Ltd,Alphinity Investment Management Pty Ltd,0,,,-0.6,8.7
+0001731134,"MayTech Global Investments, LLC","MayTech Global Investments, LLC",0,,,3.6,8.8
+0001731152,James Hambro & Partners LLP,James Hambro & Partners LLP,0,,,0.1,8.0
+0001731216,"Martin Capital Partners, LLC","Martin Capital Partners, LLC",0,,,-5.2,8.0
+0001731671,"Altman Advisors, Inc.","Altman Advisors, Inc.",0,,,-1.1,8.4
+0001732008,GUARDCAP ASSET MANAGEMENT Ltd,GUARDCAP ASSET MANAGEMENT Ltd,0,,,-4.1,8.8
+0001742418,Dundas Partners LLP,Dundas Partners LLP,0,,,-1.0,8.5
+0001745796,North Growth Management Ltd.,North Growth Management Ltd.,0,,,5.3,8.3
+0001748729,Triodos Investment Management BV,Triodos Investment Management BV,0,,,-0.4,8.3
+0001752045,"ALKEME WEALTH, LLC","ALKEME WEALTH, LLC",0,,,-2.0,8.1
+0001759760,Duan Yongping,"H&H International Investment, LLC",1,,6,10.8,7.7
+0001766504,Josh Tarasoff,"Greenlea Lane Capital Management, LLC",1,,,-0.2,7.8
+0001766596,Robert Vinall,RV Capital AG,1,,,4.5,7.9
+0001766908,Dennis Hong,ShawSpring Partners LLC,1,,,-1.9,7.8
+0001773994,Greg Alexander,"Conifer Management, L.L.C.",1,,,-2.4,6.8
+0001791786,Paul Singer,Elliott Investment Management,1,,,4.2,13.3
+0001798849,Henry Ellenbogen,Durable Capital Partners LP,1,,,-12.2,6.8
+0001854794,Samantha McLemore,"Patient Capital Management, LLC",1,,,-2.4,4.8
+0002026053,Bill Ackman,Pershing Square Inc.,1,,,-3.0,13.3
+0002104187,Guy Spier,Aquamarine Financial (Cayman) Ltd,1,,,,

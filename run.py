@@ -1,0 +1,54 @@
+"""Collect everything and rebuild the website's data. Usage: python run.py"""
+import datetime as dt, sys
+from tracker import build, congress, extras, funds, prices, sec
+
+
+def age(day):
+    return (dt.date.today() - dt.date.fromisoformat(day)).days
+
+
+def main():
+    status, broken = [], []
+
+    def source(name, url, newest, limit, rows):
+        """limit: how many days without anything new is still normal."""
+        ok = bool(newest) and age(newest) <= limit
+        status.append(dict(name=name, url=url, newest=newest, ok=ok, rows=rows))
+        if not ok:
+            broken.append(f"{name}: newest data is from {newest}")
+
+    trades, leg, scans = congress.collect()
+    for chamber, link, limit in (("House", "https://disclosures-clerk.house.gov/FinancialDisclosure", 21), ("Senate", "https://efdsearch.senate.gov", 28)):
+        part = trades[trades.pid.map(lambda p, c=chamber: leg.get(p, {}).get("chamber") == c)]
+        source(f"Congress: {chamber}", link, part.filed.max(), limit, len(part))
+    f = funds.collect()
+    source("Fund holdings (Form 13F)", "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets", f["managers"].filed.max(), 10, len(f["managers"]))
+
+    insiders = stakes = None
+    try:
+        insiders, stakes = sec.collect()
+    except Exception as e:                                   # the rest of the site still updates
+        print("SEC failed:", repr(e))
+        insiders, stakes = sec.load("insiders", build.DAY(370)), sec.load("stakes", build.DAY(370))
+    source("Company insiders (Form 4)", "https://www.sec.gov/edgar/search/", None if insiders is None else insiders.filed.max(), 6, 0 if insiders is None else len(insiders))
+    source("Stakes above 5% (13D and 13G)", "https://www.sec.gov/edgar/search/", None if stakes is None else stakes.filed.max(), 10, 0 if stakes is None else len(stakes))
+
+    s, h = f["stocks"], f["holdings"]
+    want = set(s[s.holders >= 25].t) | set(trades[(trades.filed >= build.DAY(5 * 365)) & trades.ticker.notna()].ticker)
+    want |= set(h[h.m.isin(f["tracked"].index) & (h.w > .005)].t.dropna()) | {"SPY"}
+    for x in (insiders, stakes):
+        if x is not None:
+            want |= set(x.ticker.dropna())
+    p = prices.collect(sorted(want))
+    source("Prices (Yahoo Finance)", "https://finance.yahoo.com", str(p[0].index[-1].date()), 5, p[0].shape[1])
+    more, extra_status = extras.collect(p[2])
+    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status)
+    broken += [f"{x['name']}: {x.get('error', 'no data')}" for x in extra_status if not x["ok"]]
+    if broken:
+        print("\nNeeds attention:\n- " + "\n- ".join(broken))
+        (build.OUT / "problems.txt").write_text("\n".join(broken))
+        sys.exit(3)                                          # the site is still published, and GitHub emails you
+
+
+if __name__ == "__main__":
+    main()
