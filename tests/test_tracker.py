@@ -118,6 +118,15 @@ class Signals(unittest.TestCase):
         x = signals.before_contract(E, a)
         self.assertEqual(list(zip(x.who, x.award, x.known)), [("c-a", "2026-03-10", "2026-03-17")])
 
+    def test_trades_from_years_ago_are_left_out(self):
+        d = pd.DataFrame([dict(pid="a", ticker="X", side="buy", filed="2026-12-22", traded=t, low=1001, high=15000, code="ST", url="") for t in ("2020-04-16", "2026-11-30")])
+        keep, signals.fund_moves = signals.fund_moves, lambda f: pd.DataFrame(columns=["m", "t", "w", "pw", "act", "filed"])
+        try:
+            E = signals.events(d, {"a": {}}, None, None)
+        finally:
+            signals.fund_moves = keep
+        self.assertEqual(list(E.traded), ["2026-11-30"])
+
     def test_email(self):
         a = dict(id="1", kind="heavy", t="X", side="buy", date="2026-12-20", title="3 strong performers bought within 45 days", who=[dict(id="c-a", n="Ann @Lee", rec=2.5)], more=2, s=5, why="")
         title, text = notify.message([a], [dict(key="heavy", m6=5.4, verdict="maybe")], {"X": "Acme"}, "https://x/")

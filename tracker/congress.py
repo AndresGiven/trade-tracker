@@ -125,7 +125,7 @@ def house_direct(leg, skip):
     """House reports the dataset does not have yet. Returns (trades, reports that are scans)."""
     today, todo = dt.date.today(), []
     for y in {today.year, (today - dt.timedelta(days=45)).year}:
-        body = get(f"{CLERK}financial-pdfs/{y}FD.zip")
+        body = get(f"{CLERK}financial-pdfs/{y}FD.zip?day={today}")           # the date avoids a copy of the index that can be a day old
         if not body:
             continue
         root = ET.fromstring(zipfile.ZipFile(io.BytesIO(body)).read(f"{y}FD.xml"))

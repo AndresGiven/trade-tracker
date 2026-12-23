@@ -10,6 +10,7 @@ from .common import STATE, STATIC, CACHE, fetch
 
 HALF, WINDOW = 126, 45                    # six months in trading days; how close together, in days, trades must become public
 MIN_RECORD, MIN_DATES, STRONG = 20, 4, 0.01    # a strong record: 20 finished purchases from 4 or more filings, and a point ahead of the S&P 500 after shrinking towards zero
+STALE = 120                               # days: reports also reveal trades from years ago, which say nothing about today
 FOCUS = 50                                # someone who trades more stocks than this in one filing is spreading money around, not picking
 SECTORS = "https://raw.githubusercontent.com/JerBouma/FinanceDatabase/main/compression/equities.bz2"
 
@@ -54,6 +55,7 @@ def events(congress, leg, admin, funds):
     out = []
     for prefix, d, who in [("c-", congress, leg)] + ([("e-", *admin)] if admin else []):
         d = d[d.ticker.notna() & d.side.isin(["buy", "sell"]) & ~d.code.isin(["OP", "Stock Option"]) & d.pid.isin(who)]
+        d = d[(pd.to_datetime(d.filed) - pd.to_datetime(d.traded)).dt.days <= STALE]
         d = d.assign(low=d.low.fillna(0), high=d.high.fillna(d.low).fillna(0)).groupby(["pid", "ticker", "side", "filed"], sort=False).agg(low=("low", "sum"), high=("high", "sum"), traded=("traded", "max"), first=("traded", "min"), url=("url", "first")).reset_index()
         out.append(pd.DataFrame(dict(who=prefix + d.pid, grp="gov", t=d.ticker, side=d.side, filed=d.filed, traded=d.traded, first=d["first"], amt=(d.low + d.high) / 2, low=d.low, url=d.url, act="")))
     f = fund_moves(funds)
@@ -226,6 +228,7 @@ def test(P, t, filed, side="buy"):
         g = g[np.isfinite(g)]
         out[name] = 100 * float(np.mean(g)) if len(g) >= 10 else None
         if name == "m6" and len(g):
+            out["mid"] = 100 * float(np.median(g))
             out["done"], out["win"] = len(g), 100 * float(np.mean(g > 0 if side == "buy" else g < 0))
     a, spy = P.m.a, P.m.spy
     total, held = np.zeros(len(P.days)), np.zeros(len(P.days))
@@ -296,7 +299,7 @@ def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), 
     # what everyone does, as the yardstick
     gov, fund = late[late.grp == "gov"], late[late.grp == "fund"]
     b = gov[gov.side == "buy"]
-    add("gov", "Any purchase by Congress or the administration", "The yardstick for the signals below: every disclosed stock purchase.", b.t, b.filed)
+    add("gov", "Any purchase by Congress or the administration", f"The yardstick for the signals below: every stock purchase made public within {STALE} days.", b.t, b.filed)
     b = fund[fund.side == "buy"]
     add("fund", "Any large purchase by a tracked fund manager", "The yardstick for managers: a new holding, or one raised by half or more, worth at least 1% of the portfolio.", b.t, b.filed)
 
@@ -338,7 +341,7 @@ def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), 
 
     # 3. unusual for that person
     big = pd.concat([oversized(E[E.grp == "gov"], 8, 50_000, 20), oversized(E[(E.grp == "fund") & (E.act == "new")], 3, .08, 8)])
-    for r in big[big.filed >= since].itertuples():
+    for r in big[big.filed >= since].sort_values("times", ascending=False).groupby(["who", "filed"]).head(3).itertuples():
         size = f"about ${r.amt:,.0f}" if r.grp == "gov" else f"{100 * r.amt:.0f}% of the portfolio"
         alert("size", r.t, "buy", r.filed, f"A purchase {r.times:.0f} times their normal size", [person(r)], r.times, f"Bought {size}", r.url)
     b = big[big.filed >= began]
