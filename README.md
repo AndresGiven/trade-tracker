@@ -20,6 +20,11 @@ The SEC asks automated visitors for a contact address: set `SEC_CONTACT`, as a r
 `tracker/signals.py` looks for unusual patterns, such as several people with strong records buying the same stock, and tests every kind of
 alert on the past (the site's Report card). After each daily update `tracker/notify.py` opens an issue that mentions the repository's owner, and GitHub emails it.
 
+## Trump's posts
+
+`tracker/posts.py` keeps every Truth Social post in `state/posts`, also after it is deleted. `tracker/companies.py` finds the companies he names: add a name there if one is missed.
+What videos say and pictures show is read a little on each run, newest first, so the first full pass takes a few weeks.
+
 ## Nothing is thrown away
 
 - The `state` branch holds what the tracker read itself. Each run adds a commit, so earlier copies stay.
@@ -32,6 +37,7 @@ alert on the past (the site's Report card). After each daily update `tracker/not
 |---|---|
 | Congress | Hugging Face `austin-starks/congressional-stock-trades`, plus the newest House reports read from the House Clerk |
 | Trump and the administration | Open Cabinet (`tbrown034/open-cabinet`, MIT, Trevor Brown), read from Office of Government Ethics reports |
+| Trump's posts | Trump's Truth (`trumpstruth.org`, Defending Democracy Together); likes and backup from CNN's archive |
 | Fund holdings | Hugging Face `ZipLime/institutional-portfolio-13f` |
 | Insiders, 13D and 13G | SEC EDGAR daily index and quarterly bulk files |
 | Prices | Yahoo Finance |

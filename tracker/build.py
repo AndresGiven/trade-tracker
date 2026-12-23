@@ -2,7 +2,8 @@
 import datetime as dt, json, math, re, shutil, zlib
 from collections import defaultdict
 import numpy as np, pandas as pd
-from . import signals
+from . import posts as truths, signals
+from .companies import topics
 from .common import OUT
 
 SHARDS = 20
@@ -138,7 +139,7 @@ def together(rows):
     return list(out.values())
 
 
-def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra=None, sources=(), admin=None, awards=(), old_insiders=None):
+def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra=None, sources=(), admin=None, awards=(), old_insiders=None, posts=None, named=None):
     adj, last, names = prices
     m = Market(adj)
     if OUT.exists():
@@ -236,10 +237,32 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
     for r in who.itertuples():
         stock[r.t]["funds"].append(["f-" + r.m, label[r.m], r.v, 100 * r.w, r.act, 100 * r.dsh if r.dsh is not None else None, r.flow, int(r.m in tr.index)])
 
+    # ---- the President's posts and the companies in them
+    if posts is not None and named is not None:
+        look = truths.own_trades(admin) if admin else lambda t, day: (None, None)
+        got = [look(t, d) for t, d in zip(named.t, named.day)]
+        named = named.assign(bought=pd.Series([g[0] for g in got], index=named.index, dtype=object), sold=pd.Series([g[1] for g in got], index=named.index, dtype=object))
+        said = []
+        for r in named.itertuples():
+            said.append([r.id, r.day, r.clock, r.t, r.where, r.tone, r.bit, r.page, r.removed if isinstance(r.removed, str) else None, truths.moves(m, r.t, r.day, r.clock), r.bought, r.sold])
+            stock[r.t]["posts"].append([r.day, *said[-1]])
+            if r.where == "own" and r.day >= DAY(120):
+                feed.append([r.day, None, "e-" + truths.TRUMP, "Donald J. Trump", "post", r.t, r.bit, "posted about", None, None, "https://truthsocial.com/@realDonaldTrump/" + r.id, ""])
+        his = admin[0][admin[0].pid == truths.TRUMP] if admin else ()
+        overlap = truths.by_chance(named, look, his.traded.min(), his.traded.max()) if len(his) else None
+        by_post = named.groupby("id").t.apply(list).to_dict()
+        years = defaultdict(list)
+        for r in posts.astype(object).where(posts.notna(), None).itertuples():
+            full = "\n".join(x for x in (r.text, r.quoted) if x)
+            years[r.day[:4]].append([r.id, r.day, r.clock, r.kind, r.text, r.quoted, r.whose, r.page, r.removed, float(r.likes) if r.likes else None, by_post.get(r.id, []), topics(full), r.media_text[:3000], int(bool(r.media)), truths.moves(m, "SPY", r.day, r.clock)[0]])
+        for y, rows in years.items():
+            write(f"posts/{y}.json", rows)
+        write("posts.json", dict(named=said, overlap=overlap, years=sorted(years, reverse=True), count=len(posts), month=int((posts.day >= DAY(30)).sum()), removed=int(posts.removed.notna().sum()), first=posts.day.min(), read=int((posts.media_text != "").sum())))
+
     # ---- alerts, and how each kind of alert has done
     hints, card, record, sector = [], [], {}, {}
     try:
-        hints, card, record, sector = signals.build(m, congress, leg, admin, funds, label, old_insiders if old_insiders is not None else insiders, awards)
+        hints, card, record, sector = signals.build(m, congress, leg, admin, funds, label, old_insiders if old_insiders is not None else insiders, awards, posts=named if posts is not None else None)
     except Exception as e:                                       # the rest of the site doesn't depend on it
         print("signals failed:", repr(e))
         sources = [*sources, dict(name="Alerts and report card", url="#alerts", newest=None, ok=False, rows=0)]
@@ -326,7 +349,7 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
     feed.sort(key=lambda r: (r[0], r[1] or ""), reverse=True)
     write("signals.json", dict(alerts=[h | dict(who=h["who"][:12], more=max(0, len(h["who"]) - 12)) for h in hints], card=card, names={h["t"]: row[h["t"]]["n"] for h in hints if h["t"] in row}))
     alerts(feed)
-    feed = [r for r in feed if r[4] != "signal"]
+    feed = [r for r in feed if r[4] not in ("signal", "post")]
     write("feed.json", feed)
     write("people.json", compact(people))
     write("stocks.json", compact(table))
@@ -390,7 +413,7 @@ def backtest_files(m, congress, leg, admin=None):
 def alerts(feed):
     """RSS feeds: any feed reader or email-from-RSS service can follow them."""
     from xml.sax.saxutils import escape
-    for kind in ("all", "signal", "congress", "executive", "fund", "insider", "activist"):
+    for kind in ("all", "signal", "congress", "executive", "post", "fund", "insider", "activist"):
         items = [r for r in feed if kind in ("all", r[4])][:150]
         x = "".join(f"<item><title>{escape(f'{r[3]}: {r[7]} {r[5] or r[6]}')}</title><link>{escape(r[10] or '')}</link><guid isPermaLink=\"false\">{zlib.crc32(repr(r).encode())}</guid>"
                     f"<pubDate>{dt.datetime.fromisoformat(r[0]).strftime('%a, %d %b %Y 12:00:00 GMT')}</pubDate><description>{escape(f'{r[6]}. {r[11]}')}</description></item>" for r in items)

@@ -1,6 +1,6 @@
 """Collect everything and rebuild the website's data. Usage: python run.py"""
 import datetime as dt, sys
-from tracker import build, congress, executive, extras, funds, prices, sec, signals
+from tracker import build, congress, executive, extras, funds, posts, prices, sec, signals
 
 
 def age(day):
@@ -32,6 +32,15 @@ def main():
         print("administration failed:", repr(e))
     source("The President and administration (OGE Forms 278)", "https://www.oge.gov/web/oge.nsf/Officials%20Individual%20Disclosures%20Search%20Collection", admin and admin[0].filed.max(), 45, len(admin[0]) if admin else 0)
 
+    truth = None
+    try:
+        truth, notes, errors = posts.collect()
+    except Exception as e:                                   # the rest of the site still updates
+        print("posts failed:", repr(e))
+        notes = {}
+    for key, name, link in (("truth", "Trump's posts (Trump's Truth)", posts.SITE), ("cnn", "Likes and reposts of Trump's posts (CNN)", posts.CNN)):
+        source(name, link, notes.get(key, {}).get("newest"), 7, notes.get(key, {}).get("rows", 0))
+
     insiders = stakes = None
     try:
         insiders, stakes = sec.collect()
@@ -42,11 +51,20 @@ def main():
     source("Stakes above 5% (13D and 13G)", "https://www.sec.gov/edgar/search/", None if stakes is None else stakes.filed.max(), 10, 0 if stakes is None else len(stakes))
 
     s, h = f["stocks"], f["holdings"]
+    named = None
+    if truth is not None:
+        try:
+            named = posts.named(truth, set(s.t))
+        except Exception as e:
+            print("posts: finding companies failed:", repr(e))
+            broken.append("Companies in Trump's posts")
     want = set(s[s.holders >= 25].t) | set(trades[(trades.filed >= prices.START) & trades.ticker.notna()].ticker)
     want |= set(h[h.m.isin(f["tracked"].index) & (h.w > .005)].t.dropna()) | {"SPY"}
     for x in (insiders, stakes, admin and admin[0][admin[0].filed >= build.DAY(5 * 365)]):
         if x is not None:
             want |= set(x.ticker.dropna())
+    if named is not None:
+        want |= set(named.t)
     old = signals.fund_moves(f)
     want |= set(old[old.filed >= prices.START].t.value_counts()[lambda n: n >= 3].index)
     ins = sec.load("insiders", prices.START)
@@ -61,7 +79,7 @@ def main():
     except Exception as e:                                   # one kind of alert is missing until the next run
         print("contract history failed:", repr(e))
         broken.append("Federal contract history")
-    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin, awards, sec.load("insiders", prices.START))
+    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin, awards, sec.load("insiders", prices.START), truth, named)
     broken += [f"{x['name']}: {x.get('error', 'no data')}" for x in extra_status if not x["ok"]]
     if broken:
         print("\nNeeds attention:\n- " + "\n- ".join(broken))

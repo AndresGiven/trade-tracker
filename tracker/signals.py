@@ -268,7 +268,7 @@ def people_names(leg, admin, funds, names):
     return out | {"f-" + p: n for p, n in names.items()}
 
 
-def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), today=None):
+def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), today=None, posts=None):
     """Returns (alerts of the past 120 days, report card, track records, ticker sectors)."""
     P, sector = Paths(m), sectors()
     today = today or dt.date.today().isoformat()
@@ -366,6 +366,16 @@ def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), 
                   f"${usd / 1e6:,.0f} million from the {agency} on {award}, bought " + (f"{g.traded.min()} to " if g.traded.min() != g.traded.max() else "") + g.traded.max())
         b = x[x.known >= began]
         add("contract", "Bought shortly before a big contract", "Up to 60 days before the company's largest federal contract in a year. Tested from the day both facts were public. The timing alone doesn't show that anyone knew.", b.t, b.known)
+
+    # the President's posts: his own words only, one a day for each company
+    if posts is not None and len(posts):
+        x = posts[(posts["where"] == "own") & (posts.day <= today)].sort_values(["day", "clock"]).drop_duplicates(["t", "day"])
+        b = x[x.day >= began]
+        add("post", "Trump names a company in a post", "Any listed company named in his own words on Truth Social, whatever he says about it.", b.t, b.day)
+        own = x[x.bought.notna() & (x.tone >= 0)]
+        # no alert for this one: his accounts trade so much that posts on random days overlap with purchases just as often
+        b = own[own.day >= began].assign(known=lambda z: [max(d, g["filed"]) for d, g in zip(z.day, z.bought)])
+        add("posts", "Trump posts about a company he had bought", "His accounts bought it in the 90 days before, and the post doesn't sound critical. Tested from the day both were public.", b.t, b.known, base="post")
 
     # 5. company insiders
     if ins is not None:

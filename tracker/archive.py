@@ -14,6 +14,7 @@ API, TODAY = "https://api.github.com/repos/" + os.environ.get("GITHUB_REPOSITORY
 STOP = time.monotonic() + 60 * float(sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else 60)
 TITLES = {"archive-funds": "Fund holdings (13F), every file of the source dataset", "archive-congress": "Trades by Congress: dataset versions and original House reports", "archive-administration": "Trades by the President and officials: dataset versions and original reports",
           "archive-insiders": "Company insiders (Form 3, 4, 5), the SEC's quarterly files", "archive-short-interest": "Short interest, FINRA's twice-monthly files", "archive-prices": "Daily prices, one copy a month",
+          "archive-posts": "Trump's Truth Social posts: CNN's archive, one copy a month",
           "archive-tracker": "Everything the tracker collected itself, one copy a week"}
 
 
@@ -192,6 +193,13 @@ def prices(shelf):
         shelf.add(f"prices_{TODAY:%Y-%m}.parquet", b.getvalue())
 
 
+def posts(shelf):
+    """state/posts has every post already and goes into the weekly copy; this keeps the other archive's own file as well."""
+    if not shelf.has(f"cnn_{TODAY:%Y-%m}.json.gz"):
+        from .posts import CNN
+        shelf.add(f"cnn_{TODAY:%Y-%m}.json.gz", gzip.compress(get(CNN, timeout=300), mtime=1))
+
+
 def tracker(shelf):
     """state/: trades read straight from the SEC, lobbying, contracts, committee seats and every alert given."""
     y, w, _ = TODAY.isocalendar()
@@ -225,7 +233,7 @@ def second_copy(shelves):
 
 def main():
     shelves, broken = [], []
-    for tag, *jobs in (("archive-tracker", tracker), ("archive-prices", prices), ("archive-administration", administration), ("archive-congress", congress, reports), ("archive-insiders", insiders), ("archive-short-interest", short_interest), ("archive-funds", funds)):
+    for tag, *jobs in (("archive-tracker", tracker), ("archive-prices", prices), ("archive-posts", posts), ("archive-administration", administration), ("archive-congress", congress, reports), ("archive-insiders", insiders), ("archive-short-interest", short_interest), ("archive-funds", funds)):
         shelf = Shelf(tag)
         shelves.append(shelf)
         for job in jobs:
