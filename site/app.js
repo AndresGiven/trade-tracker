@@ -201,7 +201,7 @@ pages.stocks = async () => {
 };
 
 const HINT = {heavy: "Heavy hitters", groups: "Several groups", contract: "Before a contract", committee: "Committee overlap", size: "Unusual size", first: "First in years", insiders: "Insiders together", chief: "Chief executives"};
-const TOLD = {good: ["buy", "Beat it, hard to call luck"], maybe: ["", "Ahead, but could be luck"], bad: ["sell", "Didn't beat it"], early: ["mute", "Too early to tell"]};
+const TOLD = {good: ["buy", "Beat it, hard to call luck"], maybe: ["", "Ahead, but could be luck"], even: ["mute", "About the same"], bad: ["sell", "Didn't beat it"], early: ["mute", "Too early to tell"]};
 const hits6 = r => r?.m6 == null ? "" : `${signed(r.m6)} points vs S&amp;P after six months`;
 pages.alerts = async () => {
   const d = await load("signals.json"), card = Object.fromEntries(d.card.map(r => [r.key, r])), kinds = Object.keys(HINT).filter(k => d.alerts.some(a => a.kind === k));
@@ -221,7 +221,7 @@ pages.report = async () => {
   const {card} = await load("signals.json"), good = card.filter(r => r.verdict === "good").length, gap = k => [r => signed(r[k]), r => r[k], 1];
   main.innerHTML = `<h1>Report card</h1><p class="mute">Would each signal have made money? Every time it went off in the past, this buys the stock at the next close after the news was public and compares it with the S&amp;P 500, dividends included.</p>
   <p><b>${good ? `${good} of ${card.length} signals did better than luck explains.` : `None of the ${card.length} signals has done better than luck could explain.`}</b></p>
-  ${table(card, [["Signal", r => `<b>${esc(r.name)}</b><small>${esc(r.about)}</small>`], ["Verdict", r => `<b class="${TOLD[r.verdict][0]}">${r.verdict === "bad" && r.side === "sell" ? "The stocks didn't fall behind" : TOLD[r.verdict][1]}</b>`, r => ["bad", "early", "maybe", "good"].indexOf(r.verdict)], ["Times", r => `${nf(r.n)}<small>since ${(r.first || "").slice(0, 4)}</small>`, r => r.n, 1],
+  ${table(card, [["Signal", r => `<b>${esc(r.name)}</b><small>${esc(r.about)}</small>`], ["Verdict", r => `<b class="${TOLD[r.verdict][0]}">${r.verdict === "bad" && r.side === "sell" ? "The stocks didn't fall behind" : TOLD[r.verdict][1]}</b>`, r => ["bad", "even", "early", "maybe", "good"].indexOf(r.verdict)], ["Times", r => `${nf(r.n)}<small>since ${(r.first || "").slice(0, 4)}</small>`, r => r.n, 1],
     ["3 months vs S&amp;P", ...gap("m3")], ["6 months", ...gap("m6")], ["1 year", ...gap("m12")], ["Worked", r => r.win == null ? "" : nf(r.win) + "%", r => r.win, 1], ["Chance luck does as well", r => r.luck == null ? "" : (r.luck < 1 ? "under 1" : nf(r.luck)) + "%", r => r.luck, 1]])}
   <h2>How to read it</h2><p>The columns are percentage points ahead of or behind the S&amp;P 500, averaged over every time the signal went off. For selling, a minus means the stocks did worse after the sale, so the signal worked. “Worked” is the share of times it was right after six months.</p>
   <p>With ${card.length} signals tested, about one would look good by luck alone, so “hard to call luck” takes a chance below ${nf(5 / card.length, 1)}% and a lead in both the first and second half of the period.</p>

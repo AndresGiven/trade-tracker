@@ -253,6 +253,8 @@ def verdict(r, tests):
         return "early"                                        # too few to judge
     if r["luck"] < 5 / tests and r["both"]:
         return "good"                                         # would stand out even after testing this many signals
+    if abs(r["m6"]) < 0.5:
+        return "even"
     if r["luck"] < 50 and r["m6"] * (1 if r["side"] == "buy" else -1) > 0:
         return "maybe"
     return "bad"

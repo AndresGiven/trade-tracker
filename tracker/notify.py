@@ -9,7 +9,7 @@ from .common import OUT, STATE
 ORDER = ["heavy", "groups", "contract", "committee", "size", "first", "insiders", "chief"]
 HEAD = dict(heavy="Heavy hitters moving together", groups="Several groups buying at once", contract="Bought before a big government contract", committee="Committee members buying what they oversee",
             size="Far above their normal size", first="First purchase in years", insiders="Insiders buying together", chief="Chief executives and finance chiefs buying")
-WORDS = dict(good="It has beaten the S&P 500 by more than luck explains.", maybe="It has been ahead of the S&P 500, but luck could explain it.", bad="It has not beaten the S&P 500.", early="There isn't enough history to judge it yet.")
+WORDS = dict(good="It has beaten the S&P 500 by more than luck explains.", maybe="It has been ahead of the S&P 500, but luck could explain it.", even="That is about the same as the S&P 500.", bad="It has not beaten the S&P 500.", early="There isn't enough history to judge it yet.")
 
 
 def message(new, card, names, site):
