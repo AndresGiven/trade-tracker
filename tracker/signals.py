@@ -357,13 +357,15 @@ def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), 
         for r in g.sort_values("amt", ascending=False).head(3).itertuples():
             alert("committee", r.t, "buy", r.filed, f"Bought a company their committee oversees ({r.why})", [person(r)], r.amt / 1e5, " / ".join(k for k in sector.get(r.t, ()) if k), r.url)
     b = x[x.filed >= began]
-    add("committee", "A committee member buys what they oversee", "Purchases above $15,000 in an industry the member's committee writes the rules for.", b.t, b.filed)
+    add("committee", "A committee member buys what they oversee", "Purchases above $15,000 in an industry the member's committee writes the rules for. An overlap alone isn't wrongdoing.", b.t, b.filed)
     if awards:
         x = before_contract(E, awards)
-        for r in x[x.known >= since].itertuples():
-            alert("contract", r.t, "buy", r.known, f"Bought before the company's largest federal contract in a year", [person(r)], r.usd / 1e8, f"${r.usd / 1e6:,.0f} million from the {r.agency} on {r.award}, bought {r.traded}", r.url)
+        for (t, award, usd, agency), g in x[x.known >= since].groupby(["t", "award", "usd", "agency"], sort=False):
+            few = g.sort_values("traded").drop_duplicates("who", keep="last")
+            alert("contract", t, "buy", g.known.max(), "Bought before the company's largest federal contract in a year", [person(r) for r in few.itertuples()], usd / 1e8,
+                  f"${usd / 1e6:,.0f} million from the {agency} on {award}, bought " + (f"{g.traded.min()} to " if g.traded.min() != g.traded.max() else "") + g.traded.max())
         b = x[x.known >= began]
-        add("contract", "Bought shortly before a big contract", "Up to 60 days before the company's largest federal contract in a year. Tested from the day both facts were public.", b.t, b.known)
+        add("contract", "Bought shortly before a big contract", "Up to 60 days before the company's largest federal contract in a year. Tested from the day both facts were public. The timing alone doesn't show that anyone knew.", b.t, b.known)
 
     # 5. company insiders
     if ins is not None:
