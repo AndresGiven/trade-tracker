@@ -40,10 +40,11 @@ def legislators():
     names = {}
     for c in json.loads(fetch(LEG + "committees-current.json", CACHE / "committees.json").read_text()):
         names[c["thomas_id"]] = c["name"]
-    seats = {}
+    seats, codes = {}, {}
     for cid, members in json.loads(fetch(LEG + "committee-membership-current.json", CACHE / "seats.json").read_text()).items():
         if cid in names:                                              # full committees only
             for m in members:
+                codes.setdefault(m["bioguide"], []).append(cid)
                 seats.setdefault(m["bioguide"], []).append(names[cid] + (f" ({m['title']})" if m.get("title") else ""))
     out = {}
     for serving, group in ((False, old), (True, cur)):
@@ -54,7 +55,7 @@ def legislators():
             b = p["id"]["bioguide"]
             out[b] = dict(name=p["name"].get("official_full") or f"{p['name']['first']} {p['name']['last']}", last=p["name"]["last"],
                           party=t.get("party", "")[:1], state=t["state"], district=t.get("district"),
-                          chamber="Senate" if t["type"] == "sen" else "House", serving=serving, committees=seats.get(b, []))
+                          chamber="Senate" if t["type"] == "sen" else "House", serving=serving, committees=seats.get(b, []), seats=codes.get(b, []))
     return out
 
 

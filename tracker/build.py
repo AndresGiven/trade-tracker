@@ -2,6 +2,7 @@
 import datetime as dt, json, math, re, shutil, zlib
 from collections import defaultdict
 import numpy as np, pandas as pd
+from . import signals
 from .common import OUT
 
 SHARDS = 20
@@ -137,7 +138,7 @@ def together(rows):
     return list(out.values())
 
 
-def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra=None, sources=(), admin=None):
+def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra=None, sources=(), admin=None, awards=(), old_insiders=None):
     adj, last, names = prices
     m = Market(adj)
     if OUT.exists():
@@ -235,6 +236,21 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
     for r in who.itertuples():
         stock[r.t]["funds"].append(["f-" + r.m, label[r.m], r.v, 100 * r.w, r.act, 100 * r.dsh if r.dsh is not None else None, r.flow, int(r.m in tr.index)])
 
+    # ---- alerts, and how each kind of alert has done
+    hints, card, record, sector = [], [], {}, {}
+    try:
+        hints, card, record, sector = signals.build(m, congress, leg, admin, funds, label, old_insiders if old_insiders is not None else insiders, awards)
+    except Exception as e:                                       # the rest of the site doesn't depend on it
+        print("signals failed:", repr(e))
+        sources = [*sources, dict(name="Alerts and report card", url="#alerts", newest=None, ok=False, rows=0)]
+    for p in people:
+        if p["id"] in record and record[p["id"]][0] >= signals.MIN_RECORD:
+            p["rn"], p["rec"] = record[p["id"]][0], 100 * record[p["id"]][1]
+    for h in hints:
+        stock[h["t"]]["alerts"].append([h["date"], h["kind"], h["side"], h["title"], h["why"], [[x["id"], x["n"]] for x in h["who"][:12]]])
+        if h["kind"] in ("heavy", "groups"):
+            feed.append([h["date"], None, "t:" + h["t"], h["title"], "signal", h["t"], ", ".join(x["n"] for x in h["who"][:4]) + (f" and {len(h['who']) - 4} more" if len(h["who"]) > 4 else ""), h["side"], None, None, None, h["why"]])
+
     # ---- company insiders
     roles = {}
     if insiders is not None and len(insiders):
@@ -280,7 +296,7 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
         boss = [r for r in i90 if r[4] == "buy" and re.search(r"chief exec|chief fin|\bceo\b|\bcfo\b|president", r[3] or "", re.I)]
         a = [r for r in x.get("stakes", []) if r[0] >= DAY(365)]
         double = sum(1 for r in x.get("funds", []) if r[7] and r[4] == "add" and (r[5] or 0) >= 50 and r[3] >= 3)
-        row = dict(t=t, n=nice(names.get(t) or f.get("nm") or t), p=last.get(t), d5=pct(m.change(t, 7)), m1=pct(m.change(t, 30)), m3=pct(m.change(t, 91)), y1=pct(m.change(t, 365)), hi=pct(from_high(m, t)),
+        row = dict(t=t, sec=(sector.get(t) or (None,))[0], n=nice(names.get(t) or f.get("nm") or t), p=last.get(t), d5=pct(m.change(t, 7)), m1=pct(m.change(t, 30)), m3=pct(m.change(t, 91)), y1=pct(m.change(t, 365)), hi=pct(from_high(m, t)),
                    cb=len({r[1] for r in c90 if r[3] == "buy"}), cs=len({r[1] for r in c90 if r[3] == "sell"}),
                    eb=len({r[1] for r in e90 if r[3] == "buy"}), es=len({r[1] for r in e90 if r[3] == "sell"}), en=net or None,
                    fh=f.get("holders", 0), fn=f.get("n_new", 0), fx=f.get("n_exit", 0), fv=f.get("val"), ff=f.get("flow"),
@@ -297,6 +313,9 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
         px = None
         if j is not None:
             s = m.p.iloc[:, j].dropna()
+            s = s[s.index >= DAY(5 * 366)]
+            if len(s) < 2:
+                s = m.p.iloc[:, j].dropna()
             s = s.iloc[::-5].iloc[::-1]
             px = [str(s.index[0].date()), str(s.index[-1].date()), [float(v) for v in s]]
         by[shard(t)][t] = dict(px=px, **{k: sorted(v, key=lambda r: r[0], reverse=True)[:400] if k != "funds" else sorted(v, key=lambda r: -r[2])[:120] for k, v in x.items()})
@@ -305,11 +324,13 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
         write(f"stocks/{i}.json", by[i])
     kept = {r["t"] for r in table}
     feed.sort(key=lambda r: (r[0], r[1] or ""), reverse=True)
+    write("signals.json", dict(alerts=[h | dict(who=h["who"][:12], more=max(0, len(h["who"]) - 12)) for h in hints], card=card, names={h["t"]: row[h["t"]]["n"] for h in hints if h["t"] in row}))
+    alerts(feed)
+    feed = [r for r in feed if r[4] != "signal"]
     write("feed.json", feed)
     write("people.json", compact(people))
     write("stocks.json", compact(table))
     backtest_files(m, congress, leg, admin)
-    alerts(feed)
     write("meta.json", dict(built=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), quarter=funds["quarter"], sources=list(sources), priced=str(m.days[-1].date()), shards=SHARDS,
                             counts=dict(pd.Series([p["k"] for p in people]).value_counts()), stocks=len(table)))
     size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) / 1e6
@@ -354,11 +375,11 @@ def backtest_files(m, congress, leg, admin=None):
         ids, leg = ids | {p: "e-" + p for p in admin[1]}, leg | admin[1]
         once = pd.DataFrame([r for _, g in admin[0].groupby("pid", sort=False) for r in together(g.to_dict("records"))])
         congress = pd.concat([congress, once[congress.columns]]) if len(once) else congress
-    d = congress[(congress.filed >= str(m.days[0].date())) & congress.ticker.notna() & congress.side.isin(["buy", "sell"]) & ~congress.code.isin(["OP", "Stock Option"])]
+    d = congress[(congress.filed >= DAY(5 * 366)) & congress.ticker.notna() & congress.side.isin(["buy", "sell"]) & ~congress.code.isin(["OP", "Stock Option"])]
     d = d[d.ticker.isin(m.col) & d.pid.isin(leg)]
     ticks, pids = sorted(set(d.ticker) | {"SPY"}), sorted(set(d.pid))
     ti, pi = {t: i for i, t in enumerate(ticks)}, {p: i for i, p in enumerate(pids)}
-    weeks = np.arange(len(m.days) - 1, -1, -5)[::-1]
+    weeks = np.arange(len(m.days) - 1, m.days.searchsorted(pd.Timestamp(DAY(5 * 366))), -5)[::-1]
     px = m.a[np.ix_(weeks, [m.col[t] for t in ticks])].T.astype("<f4")
     (OUT / "prices.bin").write_bytes(np.nan_to_num(px).tobytes())
     wk = np.searchsorted(m.days[weeks], pd.to_datetime(d.filed), side="right")
@@ -369,7 +390,7 @@ def backtest_files(m, congress, leg, admin=None):
 def alerts(feed):
     """RSS feeds: any feed reader or email-from-RSS service can follow them."""
     from xml.sax.saxutils import escape
-    for kind in ("all", "congress", "executive", "fund", "insider", "activist"):
+    for kind in ("all", "signal", "congress", "executive", "fund", "insider", "activist"):
         items = [r for r in feed if kind in ("all", r[4])][:150]
         x = "".join(f"<item><title>{escape(f'{r[3]}: {r[7]} {r[5] or r[6]}')}</title><link>{escape(r[10] or '')}</link><guid isPermaLink=\"false\">{zlib.crc32(repr(r).encode())}</guid>"
                     f"<pubDate>{dt.datetime.fromisoformat(r[0]).strftime('%a, %d %b %Y 12:00:00 GMT')}</pubDate><description>{escape(f'{r[6]}. {r[11]}')}</description></item>" for r in items)

@@ -10,11 +10,12 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write
 concurrency: {group: update, cancel-in-progress: false}
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +24,11 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover tests
       - name: Bring back what earlier runs collected
-        run: git clone --depth 1 --branch state "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" state || mkdir -p state
-      - uses: actions/cache@v4
+        # if the branch exists it has to arrive; starting empty by mistake would lose the thread
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          if git ls-remote --exit-code --heads "$url" state > /dev/null; then git clone -q --depth 1 --branch state "$url" state; else [ $? = 2 ] && git init -q -b state state; fi
+      - uses: actions/cache/restore@v4
         with:
           path: cache
           key: downloads-${{ github.run_id }}
@@ -38,14 +42,29 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "$code" != 0 ] && [ "$code" != 3 ]; then exit "$code"; fi
       - name: Save what was collected
+        # added on top of the earlier copies, never over them, and also when a later step of the run failed
+        if: always() && hashFiles('state/**') != ''
         run: |
-          cd state && rm -rf .git && git init -q -b state && git add -A
-          git -c user.name=tracker -c user.email=tracker@users.noreply.github.com commit -q --allow-empty -m "Collected data"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" state
+          cd state && git add -A
+          git -c user.name=tracker -c user.email=tracker@users.noreply.github.com commit -q -m "Collected $(date -u +%F)" || exit 0
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:state
+      - uses: actions/cache/save@v4
+        # saved here because a run that ends with a warning would skip it
+        with:
+          path: cache
+          key: downloads-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - id: pages
         uses: actions/deploy-pages@v4
+      - name: Email new alerts
+        env: {GITHUB_TOKEN: "${{ github.token }}"}
+        run: |
+          [ -f site/data/signals.json ] || exit 0
+          python -m tracker.notify
+          cd state && git add -A
+          git -c user.name=tracker -c user.email=tracker@users.noreply.github.com commit -q -m "Alerts $(date -u +%F)" || exit 0
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:state
       - name: Keep the schedule alive
         # GitHub switches off schedules in public repositories after 60 days without activity
         run: |

@@ -3,7 +3,7 @@ import datetime as dt, sys, unittest
 from pathlib import Path
 import numpy as np, pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tracker import build, congress, executive, extras, sec
+from tracker import build, congress, executive, extras, notify, sec, signals
 
 
 class HouseReport(unittest.TestCase):
@@ -75,6 +75,55 @@ class Names(unittest.TestCase):
         f = extras.matcher({"LMT": "Lockheed Martin Corporation", "AAA": "Apex Holdings", "BBB": "Apex Inc."})
         self.assertEqual(f("LOCKHEED MARTIN CORP"), "LMT")
         self.assertIsNone(f("APEX LLC"))
+
+
+class Signals(unittest.TestCase):
+    def table(self, rows):
+        return pd.DataFrame([dict(who=w, grp="gov", t=t, side=s, filed=f, traded=f, amt=1000.0, low=1001, act="") for w, t, s, f in rows]).sort_values("filed").reset_index(drop=True)
+
+    def test_three_people_close_together_and_only_once(self):
+        E = self.table([("a", "X", "buy", "2026-01-01"), ("b", "X", "buy", "2026-01-20"), ("b", "X", "buy", "2026-01-25"), ("c", "X", "buy", "2026-02-10"), ("d", "X", "buy", "2026-02-12"), ("a", "Y", "buy", "2026-01-01"), ("b", "Y", "buy", "2026-03-01"), ("c", "Y", "buy", "2026-05-01")])
+        self.assertEqual([(t, s, d) for t, s, d, _ in signals.clusters(E, 3)], [("X", "buy", "2026-02-10")])
+
+    def test_a_stock_everyone_always_buys_is_not_unusual(self):
+        days = pd.date_range("2024-01-01", "2026-06-01", freq="20D").strftime("%Y-%m-%d")
+        E = self.table([(w, "X", "buy", d) for d in days for w in "abcd"])
+        late = [d for _, _, d, _ in signals.clusters(E, 3) if d > "2025-01-01"]
+        self.assertEqual(late, [])
+
+    def test_a_record_never_uses_the_future(self):
+        d = pd.bdate_range("2024-01-01", periods=400)
+        up = np.where(np.arange(400) < 200, 10.0, 20.0)                      # doubles on day 200
+        m = build.Market(pd.DataFrame({"SPY": np.full(400, 100.0), "X": up}, index=d))
+        E = self.table([("a", "X", "buy", str(d[i].date())) for i in (100, 210, 230, 390)])
+        signals.records(E, signals.Paths(m))
+        self.assertEqual(list(E.n), [0, 0, 0, 0])                             # one to three filings are too few for a record; bought on day 101, finished on day 227
+        self.assertEqual(list(E.rec[:2]), [0, 0])                             # nothing had finished yet
+        self.assertAlmostEqual(E.rec[2], 1 / 6)                               # doubled, from a single filing
+
+    def test_report_card_sees_a_real_edge_and_no_edge(self):
+        rng = np.random.default_rng(1)
+        d, n = pd.bdate_range("2017-01-02", periods=2000), 60
+        spy, r = rng.normal(.0004, .01, 2000), rng.normal(0, .01, (2000, n))
+        P = signals.Paths(build.Market(pd.DataFrame(100 * np.cumprod(1 + r + spy[:, None] + np.where(np.arange(n) < 30, .001, 0), 0), index=d, columns=[f"S{i}" for i in range(n)]).assign(SPY=100 * np.cumprod(1 + spy))))
+        when = [str(d[i].date()) for i in range(50, 1700, 55)][:30]
+        good, none = signals.test(P, [f"S{i}" for i in range(30)], when), signals.test(P, [f"S{i}" for i in range(30, 60)], when)
+        self.assertEqual(signals.verdict(good | dict(side="buy"), 10), "good")
+        self.assertNotEqual(signals.verdict(none | dict(side="buy"), 10), "good")
+        self.assertAlmostEqual(good["m6"], 14, delta=5)
+
+    def test_contract_must_be_the_largest_in_a_year_and_come_after_the_purchase(self):
+        E = self.table([("c-a", "X", "buy", "2026-03-01"), ("c-b", "X", "buy", "2026-03-20")])
+        a = [("X", "2026-02-01", 5e7, "NASA", "2026-02-08"), ("X", "2026-03-10", 9e7, "NASA", "2026-03-17"), ("X", "2026-04-01", 6e7, "NASA", "2026-04-08")]
+        x = signals.before_contract(E, a)
+        self.assertEqual(list(zip(x.who, x.award, x.known)), [("c-a", "2026-03-10", "2026-03-17")])
+
+    def test_email(self):
+        a = dict(id="1", kind="heavy", t="X", side="buy", date="2026-12-20", title="3 strong performers bought within 45 days", who=[dict(id="c-a", n="Ann @Lee", rec=2.5)], more=2, s=5, why="")
+        title, text = notify.message([a], [dict(key="heavy", m6=5.4, verdict="maybe")], {"X": "Acme"}, "https://x/")
+        self.assertEqual(title, "1 trade alert: X")
+        self.assertIn("5.4 points ahead", text)
+        self.assertNotIn("@", text)
 
 
 if __name__ == "__main__":

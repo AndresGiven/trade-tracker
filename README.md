@@ -15,6 +15,17 @@ A free website that collects disclosed trades by Congress, fund managers, compan
 
 The SEC asks automated visitors for a contact address: set `SEC_CONTACT`, as a repository secret on GitHub.
 
+## Alerts
+
+`tracker/signals.py` looks for unusual patterns, such as several people with strong records buying the same stock, and tests every kind of
+alert on the past (the site's Report card). After each daily update `tracker/notify.py` opens an issue that mentions the repository's owner, and GitHub emails it.
+
+## Nothing is thrown away
+
+- The `state` branch holds what the tracker read itself. Each run adds a commit, so earlier copies stay.
+- `tracker/archive.py` runs every day and attaches the original files from every source to this repository's releases (`archive-...`). Files are only ever added.
+- For a second copy with an S3-compatible company (Backblaze B2, Cloudflare R2), add the repository secrets `S3_ENDPOINT`, `S3_BUCKET`, `S3_KEY_ID` and `S3_SECRET`.
+
 ## Sources
 
 | What | From |

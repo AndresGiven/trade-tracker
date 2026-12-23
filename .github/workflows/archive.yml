@@ -1,0 +1,36 @@
+name: Archive everything
+on:
+  schedule:
+    - cron: "17 16 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tracker/archive.py", ".github/workflows/archive.yml"]
+permissions:
+  contents: write
+concurrency: {group: archive, cancel-in-progress: false}
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Bring back what the tracker collected
+        run: git clone -q --depth 1 --branch state "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" state || mkdir -p state
+      - uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: downloads-none
+          restore-keys: downloads-
+      - run: python -m tracker.archive 300
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.S3_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET }}
+          AWS_DEFAULT_REGION: auto

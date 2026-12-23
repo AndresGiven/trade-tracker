@@ -11,6 +11,7 @@ import pandas as pd
 from .common import STATE, Pace, get
 from .congress import ticker
 
+BEGIN = dt.date(2024, 12, 18)                   # stakes above 5% have been filed as readable data since this day
 ARCH = "https://www.sec.gov/Archives/"
 UA = {"User-Agent": ("trade-tracker " + os.environ.get("SEC_CONTACT", "")).strip()}
 PACE = Pace(8)
@@ -142,17 +143,22 @@ def load(name, since):
     return d[d.filed >= since].drop_duplicates(["acc"] + (["side"] if "side" in d else []))
 
 
+def form345(year, q):
+    """The SEC's file of every insider report in a quarter, or None if it isn't out yet."""
+    for folder in ("datastandardsinnovation", "structureddata"):       # the SEC moved newer files to the first one
+        body = sec(f"https://www.sec.gov/files/{folder}/data/insider-transactions-data-sets/{year}q{q}_form345.zip", timeout=300)
+        if body:
+            return body
+
+
 def bulk(year, q):
     """A finished quarter of insider trades from the SEC's bulk files."""
     p = STATE / "insiders" / f"{year}q{q}.csv.gz"
     if p.exists():
         return
-    for folder in ("datastandardsinnovation", "structureddata"):       # the SEC moved newer files to the first one
-        body = sec(f"https://www.sec.gov/files/{folder}/data/insider-transactions-data-sets/{year}q{q}_form345.zip", timeout=300)
-        if body:
-            break
-    else:
-        return                                                         # not published yet
+    body = form345(year, q)
+    if not body:
+        return
     z = zipfile.ZipFile(io.BytesIO(body))
     t = lambda n: pd.read_csv(z.open(n), sep="\t", dtype=str, quoting=csv.QUOTE_NONE, on_bad_lines="skip")
     s, o, x = t("SUBMISSION.tsv"), t("REPORTINGOWNER.tsv"), t("NONDERIV_TRANS.tsv")
@@ -179,7 +185,8 @@ def collect(minutes=60):
         raise RuntimeError("SEC_CONTACT is not set, and the SEC refuses visitors without a contact address")
     today, stop = dt.date.today(), time.monotonic() + 60 * minutes
     y, q = today.year, (today.month + 2) // 3
-    for _ in range(4):
+    q0 = q
+    while y > 2006 and time.monotonic() < stop - 40 * 60 or (y, q) > (today.year - 1, q0):       # the past year first, then back to 2006 as time allows
         y, q = (y, q - 1) if q > 1 else (y - 1, 4)
         bulk(y, q)
     symbols = {str(v["cik_str"]).zfill(10): ticker(v["ticker"]) for v in reversed(json.loads(sec("https://www.sec.gov/files/company_tickers.json")).values())}
@@ -187,7 +194,7 @@ def collect(minutes=60):
     done = json.loads(book.read_text()) if book.exists() else {}
     quarters = {p.name[:6] for p in (STATE / "insiders").glob("*q?.csv.gz")}
     failed = 0
-    for day, url in index_days(today - dt.timedelta(days=100)):
+    for day, url in index_days(BEGIN):
         filed = f"{day[:4]}-{day[4:6]}-{day[6:]}"
         bulk_has = f"{day[:4]}q{(int(day[4:6]) + 2) // 3}" in quarters
         if done.get(day) == "all" or time.monotonic() > stop:
@@ -218,7 +225,7 @@ def collect(minutes=60):
                 save(name, rows, cols)
         done[day] = "all"
         book.write_text(json.dumps(done))
-    left = sum(done.get(d) != "all" for d, _ in index_days(today - dt.timedelta(days=100)))
+    left = sum(done.get(d) != "all" for d, _ in index_days(BEGIN))
     ins, stk = load("insiders", (today - dt.timedelta(days=370)).isoformat()), load("stakes", (today - dt.timedelta(days=370)).isoformat())
     print(f"insiders: {0 if ins is None else len(ins):,} trades; stakes: {0 if stk is None else len(stk):,}; {failed} unreadable filings, {left} days still to read")
     return ins, stk

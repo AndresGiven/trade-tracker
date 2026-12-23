@@ -1,6 +1,6 @@
 """Collect everything and rebuild the website's data. Usage: python run.py"""
 import datetime as dt, sys
-from tracker import build, congress, executive, extras, funds, prices, sec
+from tracker import build, congress, executive, extras, funds, prices, sec, signals
 
 
 def age(day):
@@ -42,15 +42,26 @@ def main():
     source("Stakes above 5% (13D and 13G)", "https://www.sec.gov/edgar/search/", None if stakes is None else stakes.filed.max(), 10, 0 if stakes is None else len(stakes))
 
     s, h = f["stocks"], f["holdings"]
-    want = set(s[s.holders >= 25].t) | set(trades[(trades.filed >= build.DAY(5 * 365)) & trades.ticker.notna()].ticker)
+    want = set(s[s.holders >= 25].t) | set(trades[(trades.filed >= prices.START) & trades.ticker.notna()].ticker)
     want |= set(h[h.m.isin(f["tracked"].index) & (h.w > .005)].t.dropna()) | {"SPY"}
     for x in (insiders, stakes, admin and admin[0][admin[0].filed >= build.DAY(5 * 365)]):
         if x is not None:
             want |= set(x.ticker.dropna())
+    old = signals.fund_moves(f)
+    want |= set(old[old.filed >= prices.START].t.value_counts()[lambda n: n >= 3].index)
+    ins = sec.load("insiders", prices.START)
+    if ins is not None:
+        want |= set(ins[(ins.side == "buy") & (ins.value >= 25_000)].ticker.dropna())
     p = prices.collect(sorted(want))
     source("Prices (Yahoo Finance)", "https://finance.yahoo.com", str(p[0].index[-1].date()), 5, p[0].shape[1])
     more, extra_status = extras.collect(p[2])
-    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin)
+    awards = []
+    try:
+        awards = extras.awards(extras.matcher(p[2]))
+    except Exception as e:                                   # one kind of alert is missing until the next run
+        print("contract history failed:", repr(e))
+        broken.append("Federal contract history")
+    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin, awards, sec.load("insiders", prices.START))
     broken += [f"{x['name']}: {x.get('error', 'no data')}" for x in extra_status if not x["ok"]]
     if broken:
         print("\nNeeds attention:\n- " + "\n- ".join(broken))

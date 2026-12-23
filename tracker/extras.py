@@ -93,23 +93,71 @@ def contracts(find):
     return {t: dict(gc=v) for t, v in out.items()}, end.isoformat()
 
 
-def lobbying(find, minutes=15):
-    """Lobbying spending reported for the latest finished quarter, from the government's lobbying disclosure site.
-    Without a key the site allows 15 requests a minute, so a new quarter is read over several runs."""
-    today = dt.date.today() - dt.timedelta(days=25)
-    y, q = (today.year, (today.month - 1) // 3) if today.month > 3 else (today.year - 1, 4)
-    path, stop = STATE / f"lobbying_{y}q{q}.json", time.monotonic() + 60 * minutes
-    s = json.loads(path.read_text()) if path.exists() else dict(page=1, spent={}, done=False)
-    period = ["first", "second", "third", "fourth"][q - 1] + "_quarter"
-    while not s["done"] and time.monotonic() < stop:
-        r = json.loads(get(f"https://lda.gov/api/v1/filings/?filing_year={y}&filing_period={period}&ordering=dt_posted&page_size=25&page={s['page']}", pace=LDA))
-        for x in r["results"]:
-            t = find((x.get("client") or {}).get("name", ""))
+# Subsidiaries that sign contracts under their own name
+OWNED = [("electric boat", "GD"), ("bath iron works", "GD"), ("general dynamics", "GD"), ("raytheon", "RTX"), ("pratt & whitney", "RTX"), ("rockwell collins", "RTX"), ("sikorsky", "LMT"), ("lockheed martin", "LMT"), ("northrop grumman", "NOC"),
+         ("orbital sciences", "NOC"), ("huntington ingalls", "HII"), ("newport news shipbuilding", "HII"), ("boeing", "BA"), ("optum", "UNH"), ("humana", "HUM"), ("accenture federal", "ACN"), ("l3harris", "LHX"), ("l3 technologies", "LHX"),
+         ("harris corporation", "LHX"), ("bell textron", "TXT"), ("oshkosh defense", "OSK"), ("leidos", "LDOS"), ("science applications", "SAIC"), ("booz allen", "BAH"), ("mckesson", "MCK"), ("merck sharp", "MRK"), ("pfizer", "PFE"),
+         ("moderna", "MRNA"), ("dell federal", "DELL"), ("international business machines", "IBM"), ("amazon web services", "AMZN"), ("microsoft", "MSFT"), ("honeywell", "HON"), ("centene", "CNC"), ("health net federal", "CNC"), ("fluor", "FLR"),
+         ("jacobs", "J"), ("aecom", "ACM"), ("kbr", "KBR"), ("caci", "CACI"), ("kellogg brown", "KBR"), ("palantir", "PLTR"), ("space exploration technologies", "SPCX")]
+
+
+def awards(find, first=2015, least=50e6):
+    """Single federal contract actions of $50 million or more, as (ticker, day, dollars, agency, day it could be known).
+    Finished years are kept in state/; the past year is read again because military contracts appear about 90 days late."""
+    out, today = [], dt.date.today()
+    for y in range(first, today.year + 1):
+        path = STATE / "contracts" / f"{y}.csv.gz"
+        if not path.exists() or y == today.year or (y == today.year - 1 and today.month <= 6):
+            rows = []
+            for page in range(1, 100):
+                q = dict(filters=dict(time_period=[dict(start_date=f"{y}-01-01", end_date=f"{y}-12-31")], award_type_codes=["A", "B", "C", "D"], award_amounts=[dict(lower_bound=least)]),
+                         fields=["Recipient Name", "Action Date", "Transaction Amount", "Awarding Agency", "Award ID", "Transaction Description"], sort="Transaction Amount", order="desc", limit=100, page=page)
+                r = json.loads(get("https://api.usaspending.gov/api/v2/search/spending_by_transaction/", headers={"Content-Type": "application/json"}, data=json.dumps(q).encode(), timeout=120))
+                rows += [(x["Recipient Name"], x["Action Date"], x["Transaction Amount"], x["Awarding Agency"], x["Award ID"], x["Transaction Description"]) for x in r["results"] if (x["Transaction Amount"] or 0) >= least]
+                if not r["results"] or (r["results"][-1]["Transaction Amount"] or 0) < least or not r["page_metadata"]["hasNext"]:
+                    break
+            path.parent.mkdir(exist_ok=True)
+            pd.DataFrame(rows, columns=["company", "day", "usd", "agency", "award", "what"]).to_csv(path, index=False, compression={"method": "gzip", "mtime": 1})
+        for x in pd.read_csv(path, dtype={"company": str}).itertuples():
+            name = str(x.company).lower()
+            t = next((t for k, t in OWNED if name.startswith(k) or k in name and len(k) > 9), None) or find(x.company)
             if t:
-                s["spent"][t] = s["spent"].get(t, 0) + float(x.get("expenses") or x.get("income") or 0)
-        s["page"], s["done"] = s["page"] + 1, not r.get("next")
-        path.write_text(json.dumps(s))
-    return {t: dict(lb=v) for t, v in s["spent"].items()}, f"{y} Q{q}" + ("" if s["done"] else ", still loading")
+                wait = 90 if "Defense" in str(x.agency) else 7
+                out.append((t, x.day, x.usd, x.agency, (dt.date.fromisoformat(x.day) + dt.timedelta(days=wait)).isoformat()))
+    return out
+
+
+def lobbying(find, minutes=15):
+    """Lobbying spending per company in the latest finished quarter, from the government's lobbying disclosure site.
+    Every report is kept in state/lobbying. The site allows 15 requests a minute without a key, so each run reads
+    what it can: the latest quarter first, then older ones, back to 2008."""
+    today, stop = dt.date.today() - dt.timedelta(days=25), time.monotonic() + 60 * minutes
+    y, q = (today.year, (today.month - 1) // 3) if today.month > 3 else (today.year - 1, 4)
+    latest, folder = f"{y}q{q}", STATE / "lobbying"
+    folder.mkdir(exist_ok=True)
+    book = folder / "progress.json"
+    done = json.loads(book.read_text()) if book.exists() else {}
+    cols = ["id", "posted", "type", "client", "firm", "spent", "earned"]
+    while y >= 2008 and time.monotonic() < stop:
+        k, period = f"{y}q{q}", ["first", "second", "third", "fourth"][q - 1] + "_quarter"
+        page, rows = done.get(k, 1), []
+        while page and time.monotonic() < stop:
+            r = json.loads(get(f"https://lda.gov/api/v1/filings/?filing_year={y}&filing_period={period}&ordering=dt_posted&page_size=25&page={page}", pace=LDA))
+            rows += [(x["filing_uuid"], x["dt_posted"], x["filing_type"], (x.get("client") or {}).get("name"), (x.get("registrant") or {}).get("name"), x.get("expenses"), x.get("income")) for x in r["results"]]
+            page = page + 1 if r.get("next") else 0                # 0: finished
+        if rows:
+            p = folder / f"{k}.csv.gz"
+            pd.concat(([pd.read_csv(p, dtype=str)] if p.exists() else []) + [pd.DataFrame(rows, columns=cols).astype(object)]).drop_duplicates("id").to_csv(p, index=False, compression={"method": "gzip", "mtime": 1})
+            done[k] = page
+            book.write_text(json.dumps(done))
+        y, q = (y, q - 1) if q > 1 else (y - 1, 4)
+    out = defaultdict(float)
+    if (folder / f"{latest}.csv.gz").exists():
+        for x in pd.read_csv(folder / f"{latest}.csv.gz").itertuples():
+            t = find(x.client)
+            if t:
+                out[t] += x.spent if x.spent > 0 else x.earned if x.earned > 0 else 0
+    return {t: dict(lb=v) for t, v in out.items() if v}, latest[:4] + " Q" + latest[-1] + ("" if done.get(latest) == 0 else ", still loading")
 
 
 def collect(names):
