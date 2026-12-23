@@ -125,7 +125,19 @@ def trades_summary(m, rows):
     return dict(n1=len(g), avg1=100 * float(np.mean(g)) if g else None, win1=100 * float(np.mean([x > 0 for x in g])) if g else None)
 
 
-def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra=None, sources=()):
+def together(rows):
+    """One line per stock, direction and filing: the President's reports repeat a stock once for each account and day."""
+    out = {}
+    for r in rows:
+        x = out.setdefault((r["filed"], r["ticker"], r["side"], r["code"] == "OP"), dict(r, low=0, high=0, n=0))
+        x["low"] += r["low"] or 0
+        x["high"] += r["high"] or r["low"] or 0
+        x["n"] += 1
+        x["traded"] = max(x["traded"], r["traded"])
+    return list(out.values())
+
+
+def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra=None, sources=(), admin=None):
     adj, last, names = prices
     m = Market(adj)
     if OUT.exists():
@@ -134,24 +146,26 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
     detail, stock = defaultdict(dict), defaultdict(lambda: defaultdict(list))
     extra = extra or {}
 
-    # ---- Congress
+    # ---- Congress, the President and senior officials
     congress = congress.astype(object).where(congress.notna(), None)
-    leaders = []
-    for pid, g in congress.groupby("pid", sort=False):
-        L = leg.get(pid)
+    if admin:
+        admin = (admin[0].astype(object).where(admin[0].notna(), None), admin[1])
+    groups = [("congress", "c-", leg, x) for x in congress.groupby("pid", sort=False)] + ([("executive", "e-", admin[1], x) for x in admin[0].groupby("pid", sort=False)] if admin else [])
+    for kind, prefix, who_is, (pid, g) in groups:
+        L = who_is.get(pid)
         if not L:
             continue
         rows = g.to_dict("records")
-        key = "c-" + pid
+        key = prefix + pid
         name = L["name"]
-        real = [r for r in rows if r["ticker"] and r["code"] not in ("OP", "Stock Option")]
+        real = [r for r in (rows if kind == "congress" else together(rows)) if r["ticker"] and r["code"] not in ("OP", "Stock Option")]
         ret = m.copy([(r["ticker"], r["filed"]) for r in real if r["side"] == "buy"], [(r["ticker"], r["filed"]) for r in real if r["side"] == "sell"])
         tested = sum(r["side"] == "buy" and r["ticker"] in m.col and r["filed"] >= DAY(5 * 365) for r in real)
         sc = {y: m.score(ret, y) for y in (1, 3, 5)} if ret is not None and tested >= 10 else {}      # too few purchases say nothing
         gap = {y: v[0] - v[1] for y, v in sc.items() if v}
         recent = [r for r in rows if r["filed"] >= DAY(365)]
-        late = [r for r in recent if (pd.Timestamp(r["filed"]) - pd.Timestamp(r["traded"])).days > 45]
-        p = dict(id=key, k="congress", n=name, sub=f"{L['party']}, {L['state']}, {L['chamber']}" + ("" if L["serving"] else " (former)"), party=L["party"], state=L["state"],
+        late = [r for r in recent if (r["late"] if kind == "executive" else (pd.Timestamp(r["filed"]) - pd.Timestamp(r["traded"])).days > 45)]
+        p = dict(id=key, k=kind, n=name, sub=(L["title"] if kind == "executive" else f"{L['party']}, {L['state']}, {L['chamber']}") + ("" if L["serving"] else " (former)"), party=L["party"], state=L["state"],
                  chamber=L["chamber"], on=L["serving"], last=rows[-1]["filed"], cnt=len(recent), gap1=gap.get(1), gap3=gap.get(3), gap5=gap.get(5),
                  vol=sum((r["low"] or 0) + (r["high"] or r["low"] or 0) for r in recent) / 2, late=len(late), com=L["committees"], **trades_summary(m, real))
         people.append(p)
@@ -162,13 +176,30 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
             b = m.spy[s:] / m.spy[max(s - 1, 0)]
             pick = np.r_[np.arange(0, len(a), 10), len(a) - 1]
             curve = dict(d=[str(m.days[s + i].date()) for i in pick], a=[100 * a[i] for i in pick], b=[100 * b[i] for i in pick])
-        detail[shard(key)][key] = dict(curve=curve, score={y: v for y, v in sc.items() if v}, scans=[s["url"] for s in scans if s["pid"] == pid],
+        top = defaultdict(lambda: ["", 0, 0, ""])               # per stock over two years: name, bought, sold, last filed
+        for r in rows if len(rows) > 3000 else ():              # the page only gets the latest 3,000 trades, so add these up here
+            if r["ticker"] and r["filed"] >= DAY(730) and r["side"] in ("buy", "sell"):
+                x = top[r["ticker"]]
+                x[0], x[3] = (r["asset"] or "")[:90], r["filed"]
+                x[1 if r["side"] == "buy" else 2] += ((r["low"] or 0) + (r["high"] or r["low"] or 0)) / 2
+        top = sorted(([t, *x] for t, x in top.items()), key=lambda x: -x[2] - x[3])[:200]
+        detail[shard(key)][key] = dict(top=top, curve=curve, score={y: v for y, v in sc.items() if v}, scans=[s["url"] for s in scans if kind == "congress" and s["pid"] == pid],
             trades=[[r["filed"], r["traded"], r["ticker"], r["asset"][:90] if r["asset"] else "", r["side"], r["low"], r["high"], r["owner"], r["url"], r["code"]] for r in reversed(rows)][:3000], total=len(rows))
+        if kind == "executive":
+            other = defaultdict(list)
+            for r in rows:
+                if not r["ticker"] and r["filed"] >= DAY(120):
+                    other[r["filed"], r["side"], r["url"]].append(r)
+            for (filed, side, url), x in other.items():         # bonds, funds and private holdings: one line per report
+                text = x[0]["asset"][:90] if len(x) == 1 else f"{len(x):,} bonds, funds and other holdings without a stock ticker"
+                feed.append([filed, max(r["traded"] for r in x), key, name, kind, None, text, side, sum(r["low"] or 0 for r in x), sum(r["high"] or r["low"] or 0 for r in x), url, p["sub"]])
+            rows = [r for r in together(rows) if r["ticker"]]
         for r in rows:
+            many = f" ({r['n']} trades)" if r.get("n", 1) > 1 else ""
             if r["ticker"] and r["filed"] >= DAY(3 * 365):
-                stock[r["ticker"]]["congress"].append([r["filed"], key, name, r["side"], r["low"], r["high"], r["url"], L["party"]])
+                stock[r["ticker"]][kind].append([r["filed"], key, name, r["side"], r["low"], r["high"], r["url"], L["party"] or L.get("title"), r.get("n", 1)])
             if r["filed"] >= DAY(120):
-                feed.append([r["filed"], r["traded"], key, name, "congress", r["ticker"], r["asset"][:90] if r["asset"] else "", r["side"], r["low"], r["high"], r["url"], p["sub"]])
+                feed.append([r["filed"], r["traded"], key, name, kind, r["ticker"], (r["asset"][:90] if r["asset"] else "") + many, r["side"], r["low"], r["high"], r["url"], p["sub"]])
     for s in scans:
         feed.append([s["filed"], None, "c-" + s["pid"], leg[s["pid"]]["name"], "congress", None, "Scanned report, not readable yet. Open the document.", "scan", None, None, s["url"], ""])
 
@@ -242,6 +273,8 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
             continue
         x, f = stock.get(t, {}), S.get(t, {})
         c90 = [r for r in x.get("congress", []) if r[0] >= DAY(90)]
+        e90 = [r for r in x.get("executive", []) if r[0] >= DAY(90) and r[3] in ("buy", "sell")]
+        net = sum((1 if r[3] == "buy" else -1) * (r[4] + r[5]) / 2 for r in e90)
         i90 = [r for r in x.get("insiders", []) if r[0] >= DAY(90)]
         i30 = {r[1] for r in i90 if r[4] == "buy" and r[0] >= DAY(30) and (r[5] or 0) >= 5000}
         boss = [r for r in i90 if r[4] == "buy" and re.search(r"chief exec|chief fin|\bceo\b|\bcfo\b|president", r[3] or "", re.I)]
@@ -249,6 +282,7 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
         double = sum(1 for r in x.get("funds", []) if r[7] and r[4] == "add" and (r[5] or 0) >= 50 and r[3] >= 3)
         row = dict(t=t, n=nice(names.get(t) or f.get("nm") or t), p=last.get(t), d5=pct(m.change(t, 7)), m1=pct(m.change(t, 30)), m3=pct(m.change(t, 91)), y1=pct(m.change(t, 365)), hi=pct(from_high(m, t)),
                    cb=len({r[1] for r in c90 if r[3] == "buy"}), cs=len({r[1] for r in c90 if r[3] == "sell"}),
+                   eb=len({r[1] for r in e90 if r[3] == "buy"}), es=len({r[1] for r in e90 if r[3] == "sell"}), en=net or None,
                    fh=f.get("holders", 0), fn=f.get("n_new", 0), fx=f.get("n_exit", 0), fv=f.get("val"), ff=f.get("flow"),
                    th=f.get("t_holders", 0), tn=f.get("t_new", 0), ta=f.get("t_add", 0), tc=f.get("t_cut", 0), tx=f.get("t_exit", 0), tf=f.get("t_flow"), dd=double,
                    ib=len({r[1] for r in i90 if r[4] == "buy"}), iv=sum(r[5] or 0 for r in i90 if r[4] == "buy"), isv=sum(r[5] or 0 for r in i90 if r[4] == "sell"), ic=len(i30), ceo=len({r[1] for r in boss}),
@@ -274,7 +308,7 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
     write("feed.json", feed)
     write("people.json", compact(people))
     write("stocks.json", compact(table))
-    backtest_files(m, congress, leg)
+    backtest_files(m, congress, leg, admin)
     alerts(feed)
     write("meta.json", dict(built=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), quarter=funds["quarter"], sources=list(sources), priced=str(m.days[-1].date()), shards=SHARDS,
                             counts=dict(pd.Series([p["k"] for p in people]).value_counts()), stocks=len(table)))
@@ -313,8 +347,13 @@ def compact(rows):
     return dict(cols=cols, rows=[[r.get(c) for c in cols] for r in rows])
 
 
-def backtest_files(m, congress, leg):
-    """Weekly prices and every priced congressional trade, so the browser can test rules by itself."""
+def backtest_files(m, congress, leg, admin=None):
+    """Weekly prices and every priced trade by Congress and the administration, so the browser can test rules by itself."""
+    ids = {p: "c-" + p for p in leg}
+    if admin:                                                   # slugs and Congress ids never overlap
+        ids, leg = ids | {p: "e-" + p for p in admin[1]}, leg | admin[1]
+        once = pd.DataFrame([r for _, g in admin[0].groupby("pid", sort=False) for r in together(g.to_dict("records"))])
+        congress = pd.concat([congress, once[congress.columns]]) if len(once) else congress
     d = congress[(congress.filed >= str(m.days[0].date())) & congress.ticker.notna() & congress.side.isin(["buy", "sell"]) & ~congress.code.isin(["OP", "Stock Option"])]
     d = d[d.ticker.isin(m.col) & d.pid.isin(leg)]
     ticks, pids = sorted(set(d.ticker) | {"SPY"}), sorted(set(d.pid))
@@ -323,14 +362,14 @@ def backtest_files(m, congress, leg):
     px = m.a[np.ix_(weeks, [m.col[t] for t in ticks])].T.astype("<f4")
     (OUT / "prices.bin").write_bytes(np.nan_to_num(px).tobytes())
     wk = np.searchsorted(m.days[weeks], pd.to_datetime(d.filed), side="right")
-    write("backtest.json", dict(weeks=[str(x.date()) for x in m.days[weeks]], tickers=ticks, people=[["c-" + p, leg[p]["name"], leg[p]["party"], leg[p]["chamber"]] for p in pids],
+    write("backtest.json", dict(weeks=[str(x.date()) for x in m.days[weeks]], tickers=ticks, people=[[ids[p], leg[p]["name"], leg[p]["party"], leg[p]["chamber"]] for p in pids],
           trades=[[int(w), pi[p], ti[t], 1 if s == "buy" else 0, l or 0] for w, p, t, s, l in zip(wk, d.pid, d.ticker, d.side, d.low) if w < len(weeks)]))
 
 
 def alerts(feed):
     """RSS feeds: any feed reader or email-from-RSS service can follow them."""
     from xml.sax.saxutils import escape
-    for kind in ("all", "congress", "fund", "insider", "activist"):
+    for kind in ("all", "congress", "executive", "fund", "insider", "activist"):
         items = [r for r in feed if kind in ("all", r[4])][:150]
         x = "".join(f"<item><title>{escape(f'{r[3]}: {r[7]} {r[5] or r[6]}')}</title><link>{escape(r[10] or '')}</link><guid isPermaLink=\"false\">{zlib.crc32(repr(r).encode())}</guid>"
                     f"<pubDate>{dt.datetime.fromisoformat(r[0]).strftime('%a, %d %b %Y 12:00:00 GMT')}</pubDate><description>{escape(f'{r[6]}. {r[11]}')}</description></item>" for r in items)

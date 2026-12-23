@@ -6,6 +6,7 @@ Each manager's two latest reports are compared to see what was bought and sold.
 import datetime as dt, json
 from concurrent.futures import ThreadPoolExecutor
 import duckdb, pandas as pd
+from .congress import CLASSES
 from .common import CACHE, HF, STATIC, fetch, get
 
 REPO = "ZipLime/institutional-portfolio-13f"
@@ -91,6 +92,8 @@ def collect():
     options = c.sql("""select p.m, p.ticker t, any_value(p.nm) nm, p.pc, sum(p.v) v from pos p join books b on b.m=p.m and b.q=p.q and b.k=1 join ids on ids.m=p.m
       where p.pc in ('Put', 'Call') group by all order by v desc""").df()
     c.close()
+    for d in (hold, stock, who, options):
+        d["t"] = d.t.replace(CLASSES)
     mgr["q"], quarter = mgr.q.astype(str).str[:10], str(quarter)[:10]
     print(f"funds: {len(mgr):,} managers, {len(hold):,} positions kept, quarter {quarter}, newest filing {mgr.filed.max()}, newest quarter {newest}")
     return dict(managers=mgr, holdings=hold, stocks=stock, holders=who, options=options, quarter=quarter, tracked=keep)

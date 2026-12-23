@@ -1,9 +1,9 @@
 """Extra facts per stock from free government and exchange sources. Each one can fail without stopping the site."""
-import datetime as dt, io, json, re, time, urllib.error
+import datetime as dt, functools, io, json, re, time, urllib.error
 from collections import defaultdict
 import pandas as pd
 from .common import STATE, Pace, get
-from .congress import ticker
+from .congress import CLASSES, ticker
 
 
 def short_interest():
@@ -31,22 +31,50 @@ def short_interest():
 
 
 LDA = Pace(0.24)
-STOP = r"\b(incorporated|inc|corporation|corp|company|co|llc|l\.?l\.?c|ltd|limited|plc|holdings?|group|the|lp|l\.?p|international|technologies|technology|systems|services|usa|us|government|federal)\b"
+STOP = r"\b(incorporated|inc|corporation|corp|company|co|llc|l\.?l\.?c|ltd|limited|plc|holdings?|group|the|lp|l\.?p|international|technologies|technology|systems|services|usa|us)\b"
+
+
+SHORT = dict(whsl="wholesale", amer="america", labs="laboratories", hldgs="holdings", hldg="holdings", pptys="properties", ppty="property", intl="international", finl="financial", svcs="services", svc="service",
+             mtr="motor", mtrs="motors", tr="trust", ins="insurance", mgmt="management", natl="national", pharmaceutical="pharmaceuticals", grp="group", bancorporation="bancorp", instrs="instruments", instrument="instruments",
+             elec="electric", inds="industries", ind="industries", lab="laboratories", mfg="manufacturing", prods="products", res="resources", sys="systems", tech="technologies", technology="technologies", hlth="health", fin="financial",
+             pac="pacific", matls="materials", matl="materials", entmt="entertainment", cmnty="community", bk="bank", pers="personal", chem="chemical", chems="chemicals", machs="machines", labratories="laboratories", tel="telephone", pwr="power", eqty="equity", mkts="markets",
+             comms="communications", communicatns="communications", serv="services", bldg="building", rlty="realty", invt="investment", mtg="mortgage", un="union", rubr="rubber", cap="capital", hosp="hospital", dev="development", ctrs="centers", ctr="center")
+TAIL = r"\b(new|del|com|common|stock|class [a-c]|cl [a-c]|ord|shs|f|ireland|sponsored|adr|i|in|equity|reit|formerly|unsolicited)$"
 
 
 def key(name):
-    return re.sub(r"[^a-z0-9]+", " ", re.sub(STOP, " ", re.sub(r"[.,&']", "", str(name).lower()))).strip()
+    s = re.sub(r"[^a-z0-9]+|\band\b", " ", re.sub(r"[']|(?<=\b[a-z])\.(?=[a-z]\b)", "", str(name).lower())).strip()
+    while (t := re.sub(TAIL, "", s).strip()) != s and t:
+        s = t
+    s = " ".join(SHORT.get(w, w) for w in s.split())
+    return re.sub(r"[^a-z0-9]", "", re.sub(STOP, " ", s))
 
 
-def matcher(names):
-    """Company name to ticker, only when exactly one listed company has that name."""
+def matcher(names, holders=None):
+    """Company name to ticker, only when one listed company has that name.
+
+    With `holders` (how many funds own each stock) a far more widely held company wins a shared name,
+    and names that a brokerage statement cut short are matched on their beginning."""
     seen = defaultdict(set)
     for t, n in names.items():
         k = key(n)
-        if len(k) > 3 and "-" not in t:
+        if len(k) > 2 and ("-" not in t or t in CLASSES.values()):
             seen[k].add(t)
-    one = {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
-    return lambda n: one.get(key(n))
+
+    def best(v):
+        v = [t for t in v if t in CLASSES.values() or not any(x != t and t.startswith(x) and (holders or {}).get(x, 0) >= (holders or {}).get(t, 0) for x in v)] if holders else v     # BAPRA is a preferred share of BA
+        r = sorted(v, key=lambda t: -(holders or {}).get(t, 0))
+        return r[0] if len(r) == 1 or holders and holders.get(r[0], 0) >= 20 * max(holders.get(r[1], 0), 1) else None
+    one = {k: t for k, v in seen.items() if (t := best(v))}
+
+    @functools.lru_cache(None)
+    def find(n):
+        k = key(n)
+        if k in one or not holders or len(k) < 10:
+            return one.get(k)
+        near = {t for x, v in seen.items() if len(x) >= 10 and (k.startswith(x) and len(k) - len(x) <= 2 or len(n) >= 20 and len(k) >= 12 and x.startswith(k)) for t in v}
+        return best(near) if near else None
+    return find
 
 
 def contracts(find):

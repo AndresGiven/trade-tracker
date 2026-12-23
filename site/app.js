@@ -9,7 +9,7 @@ const day = s => s ? new Date(s + "T12:00").toLocaleDateString("en-US", {month: 
 const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`; };
 const range = (a, b) => a == null ? "" : b && b !== a ? `${money(a)} to ${money(b)}` : money(a);
 const link = u => /^https:\/\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener">Filing</a>` : "";
-const KIND = {congress: "Congress", fund: "Fund manager", insider: "Company insider", activist: "5%+ owner"};
+const KIND = {congress: "Congress", executive: "Administration", fund: "Fund manager", insider: "Company insider", activist: "5%+ owner"};
 const ACT = {new: "New", add: "Added", cut: "Reduced", exit: "Sold out", held: "Unchanged"};
 const person = (id, n) => `<a href="#p-${esc(id)}">${esc(n)}</a>`, stock = t => t ? `<a class="t" href="#t-${esc(t)}">${esc(t)}</a>` : "";
 const word = s => ({buy: '<span class="buy">Bought</span>', sell: '<span class="sell">Sold</span>', exchange: "Exchanged", report: "Quarterly report", scan: "Scanned report"})[s] || esc(s);
@@ -86,31 +86,34 @@ pages.latest = async () => {
 const who = r => `<b>${person(r.id, r.n)}</b><small>${esc(r.sub)}</small>`;
 const PCOLS = {
   congress: [["Member", who, r => r.n], ["Trades, 1 year", r => nf(r.cnt), r => r.cnt, 1], ["Amount traded, 1 year", r => money(r.vol), r => r.vol, 1], ["Copy vs S&amp;P, 1 year", r => signed(r.gap1), r => r.gap1, 1], ["3 years", r => signed(r.gap3), r => r.gap3, 1], ["5 years", r => signed(r.gap5), r => r.gap5, 1], ["Late filings, 1 year", r => nf(r.late), r => r.late, 1], ["Last filed", r => day(r.last), r => r.last, 1]],
+  executive: [["Official", who, r => r.n], ["Trades, 1 year", r => nf(r.cnt), r => r.cnt, 1], ["Amount traded, 1 year", r => money(r.vol), r => r.vol, 1], ["Copy vs S&amp;P, 1 year", r => signed(r.gap1), r => r.gap1, 1], ["Late filings, 1 year", r => nf(r.late), r => r.late, 1], ["Last filed", r => day(r.last), r => r.last, 1]],
   fund: [["Manager", who, r => r.n], ["Portfolio", r => money(r.val), r => r.val, 1], ["Holdings", r => nf(r.cnt), r => r.cnt, 1], ["Top 5 share", r => r.top5 == null ? "" : nf(r.top5) + "%", r => r.top5, 1], ["New", r => nf(r.new), r => r.new, 1], ["Sold out", r => nf(r.out), r => r.out, 1], ["Turnover", r => r.turn == null ? "" : nf(r.turn) + "%", r => r.turn, 1], ["Since filing vs S&amp;P", r => signed(r.since), r => r.since, 1], ["Tested yearly edge", r => r.gapL == null ? "" : signed(r.gapL) + `<small>${nf(r.yrs, 1)} years</small>`, r => r.gapL, 1], ["Last filed", r => day(r.last), r => r.last, 1]],
   insider: [["Insider", who, r => r.n], ["Stock", r => stock(r.t), r => r.t], ["Bought, 1 year", r => money(r.vol), r => r.vol, 1], ["Sold, 1 year", r => money(r.sold), r => r.sold, 1], ["Their buys vs S&amp;P", r => signed(r.avg1), r => r.avg1, 1], ["Last filed", r => day(r.last), r => r.last, 1]],
   activist: [["Owner", who, r => r.n], ["Reports", r => nf(r.cnt), r => r.cnt, 1], ["Activist reports (13D)", r => nf(r.act13d), r => r.act13d, 1], ["Last filed", r => day(r.last), r => r.last, 1]]};
 const NOTE = {
   congress: "“Copy vs S&P” is in percentage points a year: what you'd have made buying each disclosed purchase the day after it was filed and selling when they disclosed a sale, compared with the S&P 500. It counts purchases filed in the past five years and is blank for members with fewer than ten.",
+  executive: "The President and senior officials, from their reports to the Office of Government Ethics. The reports don't say who made each decision, and the President's run to thousands of trades, so read them as what the accounts did rather than personal picks.",
   fund: "“Tested yearly edge” is the long-run result of copying each filing, in points a year against the S&P 500, tested through December 22, 2026. “Since filing” is how the current portfolio has done since it became public.",
   insider: "Officers, directors and 10% owners buying or selling their own company's stock on the open market.", activist: "Anyone who reported owning more than 5% of a company. A 13D means they may push for changes; a 13G means they say they won't."};
 
 pages.people = async () => {
   const all = await rows("people.json"), kinds = Object.keys(KIND).filter(k => all.some(r => r.k === k));
-  main.innerHTML = `<h1>People and firms</h1><div class="bar" id="kinds">${kinds.map(k => `<button data-k="${k}">${{congress: "Congress", fund: "Fund managers", insider: "Company insiders", activist: "5%+ owners"}[k]} <small style="color:inherit">${nf(all.filter(r => r.k === k).length)}</small></button>`).join("")}</div>
+  main.innerHTML = `<h1>People and firms</h1><div class="bar" id="kinds">${kinds.map(k => `<button data-k="${k}">${{congress: "Congress", executive: "Trump and administration", fund: "Fund managers", insider: "Company insiders", activist: "5%+ owners"}[k]} <small style="color:inherit">${nf(all.filter(r => r.k === k).length)}</small></button>`).join("")}</div>
   <div class="bar" id="opts"></div><p class="mute" id="note"></p><div id="list"></div>`;
   const show = () => {
     const k = S.pk, q = S.pq.toLowerCase(), f = $("#pf")?.value || "";
     let l = all.filter(r => r.k === k && (!q || (r.n + " " + r.sub + " " + (r.t || "") + " " + (r.com || []).join(" ")).toLowerCase().includes(q)));
     if (k === "congress") l = l.filter(r => (f === "all" || r.on) && (!["D", "R", "House", "Senate"].includes(f) || r.party === f || r.chamber === f));
+    if (k === "executive") l = l.filter(r => f || r.on);
     if (k === "fund") l = l.filter(r => !f ? r.star : f === "picks" ? r.pc || r.pg : f === "long" ? r.tr : 1);
     if (k === "insider") l = l.filter(r => f ? 1 : r.vol > 0);
-    $("#list").innerHTML = table(l, PCOLS[k], {sort: {congress: 1, fund: f === "all" ? 1 : 8, insider: 2, activist: 2}[k], csv: 1, empty: "Nobody matches."});
+    $("#list").innerHTML = table(l, PCOLS[k], {sort: {congress: 1, executive: 2, fund: f === "all" ? 1 : 8, insider: 2, activist: 2}[k], csv: 1, empty: "Nobody matches."});
   };
   const pick = k => {
     S.pk = k;
     for (const b of $("#kinds").children) b.setAttribute("aria-pressed", b.dataset.k === k);
-    const o = {congress: [["", "Serving now"], ["all", "Including former members"], ["D", "Democrats"], ["R", "Republicans"], ["House", "House"], ["Senate", "Senate"]], fund: [["", "Well-known managers"], ["picks", "Our top 10 lists"], ["long", "Long track records"], ["all", "All managers"]], insider: [["", "Bought in the past year"], ["all", "Everyone who traded"]], activist: []}[k];
-    $("#opts").innerHTML = (o.length ? `<label>Show <select id="pf">${o.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select></label>` : "") + `<input type="search" id="pq" aria-label="Filter" placeholder="${k === "congress" ? "Name, state or committee" : "Name or company"}" value="${esc(S.pq)}">`;
+    const o = {congress: [["", "Serving now"], ["all", "Including former members"], ["D", "Democrats"], ["R", "Republicans"], ["House", "House"], ["Senate", "Senate"]], executive: [["", "Serving now"], ["all", "Including former officials"]], fund: [["", "Well-known managers"], ["picks", "Our top 10 lists"], ["long", "Long track records"], ["all", "All managers"]], insider: [["", "Bought in the past year"], ["all", "Everyone who traded"]], activist: []}[k];
+    $("#opts").innerHTML = (o.length ? `<label>Show <select id="pf">${o.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select></label>` : "") + `<input type="search" id="pq" aria-label="Filter" placeholder="${k === "congress" ? "Name, state or committee" : k === "executive" ? "Name or agency" : "Name or company"}" value="${esc(S.pq)}">`;
     $("#note").textContent = NOTE[k];
     if ($("#pf")) $("#pf").onchange = show;
     $("#pq").oninput = e => { S.pq = e.target.value; show(); };
@@ -125,14 +128,16 @@ pages.p = async id => {
   const [all, d] = await Promise.all([rows("people.json"), shard("people", id)]), r = all.find(x => x.id === id);
   if (!r || !d) return missing();
   let h = `<div class="top"><div><small>${KIND[r.k]}</small><h1>${esc(r.n)}</h1><p class="mute">${esc(r.sub)}</p></div>${star(id)}</div>`;
-  if (r.k === "congress") {
+  if (r.k === "congress" || r.k === "executive") {
     const sc = d.score || {};
-    h += `<div class="facts">${fact(nf(r.cnt), "trades disclosed in a year")}${fact(money(r.vol), "traded in a year, estimated")}${[1, 3, 5].map(y => sc[y] ? fact(signed(sc[y][0] - sc[y][1]), `points a year vs S&amp;P, ${y} year${y > 1 ? "s" : ""}`) : "").join("")}${r.n1 >= 5 ? fact(nf(r.win1) + "%", `of ${nf(r.n1)} recent buys are ahead of the S&amp;P`) : ""}${fact(nf(r.late), "trades filed late in a year")}</div>`;
+    h += `<div class="facts">${fact(nf(r.cnt), "trades disclosed in a year")}${fact(money(r.vol), "traded in a year, estimated")}${[1, 3, 5].map(y => sc[y] ? fact(signed(sc[y][0] - sc[y][1]), `points a year vs S&amp;P, ${y} year${y > 1 ? "s" : ""}`) : "").join("")}${r.n1 >= 5 ? fact(nf(r.win1) + "%", `of ${nf(r.n1)} recent buys are ahead of the S&amp;P`) : ""}${fact(nf(r.late), r.k === "executive" ? "trades flagged as filed late in a year" : "trades filed late in a year")}</div>`;
+    if (r.k === "executive") h += `<p class="mute" style="margin-top:20px">${NOTE.executive}</p>`;
     if (r.com?.length) h += `<p><b>Committees:</b> ${r.com.map(esc).join(", ")}</p>`;
     if (d.scans?.length) h += `<p class="note">${d.scans.length} new scanned report${d.scans.length > 1 ? "s" : ""} not readable yet: ${d.scans.map(link).join(", ")}</p>`;
     if (d.curve) h += `<h2>Growth of $100 copying their purchases</h2><p class="mute">Bought the day after each filing, sold when they disclose a sale. Before costs and taxes.</p>${chart([d.curve.a, d.curve.b], d.curve.d, ["Copying", "S&P 500"])}`;
     const by = {};
-    for (const t of d.trades) if (t[2] && t[0] >= ago(730)) { const b = by[t[2]] ??= {t: t[2], a: t[3], b: 0, s: 0, l: t[0]}; const v = ((t[5] || 0) + (t[6] || t[5] || 0)) / 2; t[4] === "buy" ? b.b += v : t[4] === "sell" ? b.s += v : 0; }
+    if (d.top?.length) for (const [t, a, b, s, l] of d.top) by[t] = {t, a, b, s, l};
+    else for (const t of d.trades) if (t[2] && t[0] >= ago(730)) { const b = by[t[2]] ??= {t: t[2], a: t[3], b: 0, s: 0, l: t[0]}; const v = ((t[5] || 0) + (t[6] || t[5] || 0)) / 2; t[4] === "buy" ? b.b += v : t[4] === "sell" ? b.s += v : 0; }
     h += `<h2>Most traded stocks, past two years</h2>${table(Object.values(by), [["Stock", x => stock(x.t) + `<small>${esc(x.a)}</small>`, x => x.t], ["Bought", x => money(x.b), x => x.b, 1], ["Sold", x => money(x.s), x => x.s, 1], ["Net", x => money(x.b - x.s), x => x.b - x.s, 1], ["Last filed", x => day(x.l), x => x.l, 1]], {sort: 1, step: 10})}`;
     h += `<h2>Every disclosed trade</h2>${d.total > d.trades.length ? `<p class="mute">Showing the latest ${nf(d.trades.length)} of ${nf(d.total)}.</p>` : ""}` + table(d.trades, [["Stock", t => stock(t[2]) + `<small>${esc(t[3])}</small>`, t => t[2]], ["What", t => word(t[4]), t => t[4]], ["Amount", t => range(t[5], t[6]), t => t[5], 1], ["Owner", t => esc((t[7] || "").replace("not_indicated", "").replace("self", "Self").replace(/^./, c => c.toUpperCase()))], ["Traded", t => day(t[1]), t => t[1], 1], ["Made public", t => day(t[0]), t => t[0], 1], ["Source", t => link(t[8])]], {csv: 1, step: 50});
   } else if (r.k === "fund") {
@@ -156,11 +161,12 @@ pages.p = async id => {
 pages.t = async t => {
   const [all, d] = await Promise.all([rows("stocks.json"), shard("stocks", t)]), r = all.find(x => x.t === t);
   if (!r || !d) return missing();
-  const c = d.congress || [], f = d.funds || [], n = d.insiders || [], a = d.stakes || [];
+  const c = d.congress || [], x9 = d.executive || [], f = d.funds || [], n = d.insiders || [], a = d.stakes || [];
   let h = `<div class="top"><div><small>${esc(r.t)}</small><h1>${esc(r.n)}</h1></div>${star("t:" + t)}</div>
   <div class="facts">${fact(r.p == null ? "" : "$" + nf(r.p, 2), "latest price")}${fact(r.m1 == null ? "" : signed(r.m1, 1, "%"), "1 month")}${fact(r.y1 == null ? "" : signed(r.y1, 1, "%"), "1 year")}${fact(r.sc, "agreement score, of 100")}${fact(nf(r.fh), "fund managers hold it")}${fact(r.si ? nf(r.sd, 1) : "", "days to cover short sales")}${fact(money(r.gc), "federal contracts, 1 year")}${fact(money(r.lb), "lobbying, last quarter")}</div>`;
   if (d.px) { const [s, e, v] = d.px, A = +new Date(s + "T12:00"), Z = +new Date(e + "T12:00"), ds = v.map((_, i) => new Date(A + (Z - A) * i / (v.length - 1)).toISOString().slice(0, 10)); h += `<h2>Price, adjusted for dividends and splits</h2>${chart([v], ds, [t])}`; }
   if (c.length) h += `<h2>Congress, past three years</h2>${table(c, [["Member", x => `<b>${person(x[1], x[2])}</b> <small>${esc(x[7])}</small>`, x => x[2]], ["What", x => word(x[3]), x => x[3]], ["Amount", x => range(x[4], x[5]), x => x[4], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[6])]], {step: 15, csv: 1})}`;
+  if (x9.length) h += `<h2>Trump and administration, past three years</h2>${table(x9, [["Official", x => `<b>${person(x[1], x[2])}</b><small>${esc(x[7])}</small>`, x => x[2]], ["What", x => word(x[3]) + (x[8] > 1 ? `<small>${nf(x[8])} trades</small>` : ""), x => x[3]], ["Amount", x => range(x[4], x[5]), x => x[4], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[6])]], {step: 15, csv: 1})}`;
   if (n.length) h += `<h2>Company insiders, past year</h2>${table(n, [["Insider", x => `<b>${person(x[1], x[2])}</b><small>${esc(x[3])}</small>`, x => x[2]], ["What", x => word(x[4]) + (x[8] ? "<small>Pre-scheduled plan</small>" : ""), x => x[4]], ["Value", x => money(x[5]), x => x[5], 1], ["Price", x => x[6] == null ? "" : "$" + nf(x[6], 2), x => x[6], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[7])]], {step: 15, csv: 1})}`;
   if (a.length) h += `<h2>Owners above 5%, past year</h2>${table(a, [["Owner", x => `<b>${person(x[1], x[2])}</b>`, x => x[2]], ["Report", x => esc(x[3]), x => x[3]], ["Owns", x => x[4] == null ? "" : nf(x[4], 1) + "%", x => x[4], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[5])]], {step: 15})}`;
   if (f.length) h += `<h2>Fund managers</h2><p class="mute">Last quarter, ${nf(r.fn)} of all managers started a position and ${nf(r.fx)} sold out. Shown: the largest holders, the biggest changes and every tracked manager who bought it new.</p>${table(f, [["Manager", x => `<b>${person(x[0], x[1])}</b>${x[7] ? "<small>Tracked</small>" : ""}`, x => x[1]], ["Change", x => `${ACT[x[4]]}${x[5] == null || x[4] === "held" || x[4] === "exit" ? "" : " " + signed(x[5], 0, "%")}`, x => x[6]], ["Share of their portfolio", x => nf(x[3], 1) + "%", x => x[3], 1], ["Value", x => money(x[2]), x => x[2], 1]], {sort: 2, step: 25, csv: 1})}`;
@@ -172,6 +178,7 @@ const PRE = {
   agree: ["Several groups buying", r => r.src >= 2, [["Score", r => r.sc, r => r.sc, 1], ["Groups", r => r.src, r => r.src, 1], ["Tracked funds adding", r => nf(r.tn + r.ta), r => r.tn + r.ta, 1], ["Congress buyers", r => r.cb || "", r => r.cb, 1], ["Insider buying", r => r.iv ? money(r.iv) : "", r => r.iv, 1], price], 1],
   funds: ["Fund managers", r => r.fh, [["Managers holding", r => nf(r.fh), r => r.fh, 1], ["Tracked holding", r => nf(r.th), r => r.th, 1], ["Tracked: new", r => nf(r.tn), r => r.tn, 1], ["Added", r => nf(r.ta), r => r.ta, 1], ["Reduced", r => nf(r.tc), r => r.tc, 1], ["Sold out", r => nf(r.tx), r => r.tx, 1], ["Net bought, all", r => money(r.ff), r => r.ff, 1], price], 2],
   congress: ["Congress", r => r.cb || r.cs, [["Members buying, 90 days", r => r.cb, r => r.cb, 1], ["Members selling", r => r.cs, r => r.cs, 1], price, ["1 year", r => signed(r.y1, 1, "%"), r => r.y1, 1]], 1],
+  admin: ["Administration", r => r.eb || r.es, [["Net bought, 90 days", r => (r.en < 0 ? "−" : "") + money(Math.abs(r.en)), r => r.en, 1], ["Officials buying", r => r.eb, r => r.eb, 1], ["Officials selling", r => r.es, r => r.es, 1], price, ["1 year", r => signed(r.y1, 1, "%"), r => r.y1, 1]], 1],
   insiders: ["Insiders", r => r.iv || r.isv, [["Insiders buying, 90 days", r => r.ib, r => r.ib, 1], ["Bought", r => money(r.iv), r => r.iv, 1], ["Sold", r => money(r.isv), r => r.isv, 1], ["Top executives buying", r => r.ceo, r => r.ceo, 1], price], 2],
   price: ["Price", r => r.p, [["Price", r => "$" + nf(r.p, 2), r => r.p, 1], ["1 week", r => signed(r.d5, 1, "%"), r => r.d5, 1], price, ["3 months", r => signed(r.m3, 1, "%"), r => r.m3, 1], ["1 year", r => signed(r.y1, 1, "%"), r => r.y1, 1], ["From 1-year high", r => signed(r.hi, 1, "%"), r => r.hi, 1]], 5],
   short: ["Short interest", r => r.si, [["Days to cover", r => nf(r.sd, 1), r => r.sd, 1], ["Shares sold short", r => nf(r.si), r => r.si, 1], ["Change", r => signed(r.sg, 1, "%"), r => r.sg, 1], price], 2],
@@ -202,6 +209,7 @@ pages.signals = async () => {
   ${box("Double downs", "Tracked managers who raised a holding by half or more, to at least 3% of their portfolio.", r => r.dd > 0, r => r.dd, [R("Managers", r => r.dd), R("Tracked holding", r => r.th)])}
   ${box("Most owned by tracked managers", "The consensus holdings.", r => r.th > 5, r => r.th, [R("Tracked holding", r => r.th), R("Adding", r => r.tn + r.ta), R("Trimming", r => r.tc + r.tx)])}
   ${box("Bought by Congress", "Members who disclosed a purchase in the past 90 days.", r => r.cb >= 2, r => r.cb - r.cs / 1000, [R("Buying", r => r.cb), R("Selling", r => r.cs)])}
+  ${box("Bought by Trump and his administration", "Largest purchases minus sales in reports made public in the past 90 days, from the middle of each dollar range.", r => r.en > 0, r => r.en, [["Net bought", r => money(r.en), r => r.en, 1], price])}
   ${box("Insiders buying together", "Three or more insiders bought within 30 days.", r => r.ic >= 3, r => r.ic, [R("Insiders", r => r.ic), ["Bought", r => money(r.iv), r => r.iv, 1]])}
   ${box("Chief executives and finance chiefs buying", "Top executives who bought in the past 90 days.", r => r.ceo > 0, r => r.iv, [R("Executives", r => r.ceo), ["Insider buying", r => money(r.iv), r => r.iv, 1]])}
   ${box("Activist targets", "Companies where someone reported an activist stake in the past year.", r => r.ad > 0, r => r.ad, [R("Activists", r => r.ad), price])}
@@ -211,14 +219,14 @@ pages.signals = async () => {
 
 pages.backtest = async () => {
   const [B, buf] = await Promise.all([load("backtest.json"), load("prices.bin", "arrayBuffer")]), P = new Float32Array(buf), W = B.weeks.length, spy = B.tickers.indexOf("SPY");
-  main.innerHTML = `<h1>Test a copying rule</h1><p class="mute">Copies purchases disclosed by Congress over the past five years, one equal amount each, using the first weekly price after each filing.</p>
-  <div class="bar"><label>Who <select id="bw"><option value="">All of Congress</option><option value="D">Democrats</option><option value="R">Republicans</option><option value="House">House</option><option value="Senate">Senate</option>${watch.size ? '<option value="watch">Who I follow</option>' : ""}${B.people.map(p => [p[1], p[0]]).sort().map(p => `<option value="${esc(p[1])}">${esc(p[0])}</option>`).join("")}</select></label>
+  main.innerHTML = `<h1>Test a copying rule</h1><p class="mute">Copies purchases disclosed by Congress or the administration over the past five years, one equal amount each, using the first weekly price after each filing.</p>
+  <div class="bar"><label>Who <select id="bw"><option value="">All of Congress</option><option value="D">Democrats</option><option value="R">Republicans</option><option value="House">House</option><option value="Senate">Senate</option><option value="Administration">Trump and administration</option>${watch.size ? '<option value="watch">Who I follow</option>' : ""}${B.people.map(p => [p[1], p[0]]).sort().map(p => `<option value="${esc(p[1])}">${esc(p[0])}</option>`).join("")}</select></label>
   <label>Sell <select id="bh"><option value="0">when they do</option><option value="13">after 3 months</option><option value="26">after 6 months</option><option value="52" selected>after 1 year</option><option value="104">after 2 years</option></select></label>
   <label>Trades of at least <select id="bm"><option value="0">any size</option><option value="15001">$15K</option><option value="50001">$50K</option><option value="250001">$250K</option></select></label>
   <label>Cost per trade % <input id="bc" value="0.1" inputmode="decimal" style="width:80px"></label></div><div id="res"></div>`;
   const run = () => {
     const w = $("#bw").value, hold = +$("#bh").value, min = +$("#bm").value, cost = (+$("#bc").value || 0) / 100;
-    const ok = B.people.map(p => !w || p[0] === w || p[2] === w || p[3] === w || w === "watch" && watch.has(p[0]));
+    const ok = B.people.map(p => !w && p[3] !== "Administration" || p[0] === w || p[2] === w || p[3] === w || w === "watch" && watch.has(p[0]));
     const sells = {}; if (!hold) for (const [k, p, t, b] of B.trades) if (!b) (sells[p + "," + t] ??= []).push(k);
     const now = new Float64Array(W), was = new Float64Array(W), fee = new Float64Array(W); let n = 0, wins = 0, sum = 0;
     for (const [k, p, t, b, l] of B.trades) {
@@ -251,9 +259,9 @@ pages.about = async () => {
   const m = await load("meta.json");
   main.innerHTML = `<h1>Sources and updates</h1><p class="mute">Last rebuilt ${new Date(m.built).toLocaleString("en-US", {dateStyle: "medium", timeStyle: "short"})}.</p>
   ${table(m.sources, [["Source", r => `<b><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a></b>`], ["Status", r => r.ok ? '<span class="buy">Working</span>' : '<span class="sell">Needs attention</span>'], ["Newest data", r => esc(/^\d{4}-\d\d-\d\d$/.test(r.newest) ? day(r.newest) : r.newest || "None yet"), null, 1], ["Records", r => nf(r.rows), null, 1]])}
-  <h2>Get alerts</h2><p>Add one of these to any feed reader, or to a free service that turns feeds into email: ${["all", "congress", "fund", "insider", "activist"].map(k => `<a href="data/alerts-${k}.xml">${{all: "everything", congress: "Congress", fund: "fund managers", insider: "insiders", activist: "5%+ owners"}[k]}</a>`).join(", ")}.</p>
+  <h2>Get alerts</h2><p>Add one of these to any feed reader, or to a free service that turns feeds into email: ${["all", "congress", "executive", "fund", "insider", "activist"].map(k => `<a href="data/alerts-${k}.xml">${{all: "everything", congress: "Congress", executive: "Trump and administration", fund: "fund managers", insider: "insiders", activist: "5%+ owners"}[k]}</a>`).join(", ")}.</p>
   <h2>Good to know</h2><p>Members of Congress have up to 45 days to disclose a trade and report only a dollar range. Funds report holdings once a quarter, up to 45 days after it ends. Insiders have two business days.</p>
-  <p>Congress records come from the House Clerk directly and from the <a href="https://huggingface.co/datasets/austin-starks/congressional-stock-trades">Congressional Stock Trades</a> dataset. Fund holdings come from the <a href="https://huggingface.co/datasets/ZipLime/institutional-portfolio-13f">ZipLime 13F</a> dataset. US law (5 U.S.C. 13107) bars using the Congress reports for commercial purposes.</p>`;
+  <p>Congress records come from the House Clerk directly and from the <a href="https://huggingface.co/datasets/austin-starks/congressional-stock-trades">Congressional Stock Trades</a> dataset. Fund holdings come from the <a href="https://huggingface.co/datasets/ZipLime/institutional-portfolio-13f">ZipLime 13F</a> dataset. The administration's trades come from Office of Government Ethics reports as read by <a href="https://github.com/tbrown034/open-cabinet">Open Cabinet</a> (Trevor Brown, MIT licence), which can lag the reports by days or weeks. US law (5 U.S.C. 13107) bars using the Congress and administration reports for commercial purposes.</p>`;
 };
 
 const missing = () => { main.innerHTML = `<h1>Not found</h1><p>There's no page for that here. A stock may be missing because it was bought out or delisted. Try the search box at the top.</p>`; };
@@ -282,7 +290,7 @@ find.oninput = async () => {
   const [p, s] = await Promise.all([rows("people.json"), rows("stocks.json")]);
   if (find.value.trim().toLowerCase() !== q) return;
   const T = s.filter(r => r.t.toLowerCase().startsWith(q) || r.n.toLowerCase().includes(q)).sort((a, b) => (b.t.toLowerCase() === q) - (a.t.toLowerCase() === q) || b.fh - a.fh).slice(0, 6);
-  const N = p.filter(r => (r.n + " " + (r.k === "fund" ? r.sub : "")).toLowerCase().includes(q)).sort((a, b) => (b.star || b.k === "congress" ? 1 : 0) - (a.star || a.k === "congress" ? 1 : 0) || (b.cnt || 0) - (a.cnt || 0)).slice(0, 10);
+  const N = p.filter(r => (r.n + " " + (r.k === "fund" ? r.sub : "")).toLowerCase().includes(q)).sort((a, b) => (b.star || /cong|exec/.test(b.k) ? 1 : 0) - (a.star || /cong|exec/.test(a.k) ? 1 : 0) || (b.cnt || 0) - (a.cnt || 0)).slice(0, 10);
   hits.innerHTML = [...T.map(r => `<a href="#t-${esc(r.t)}"><b>${esc(r.t)}</b> ${esc(r.n)}</a>`), ...N.map(r => `<a href="#p-${esc(r.id)}"><b>${esc(r.n)}</b> <small>${esc(r.sub || KIND[r.k])}</small></a>`)].join("") || `<a>No match</a>`;
   hits.hidden = false;
 };

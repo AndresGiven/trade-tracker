@@ -20,6 +20,7 @@ The SEC asks automated visitors for a contact address: set `SEC_CONTACT`, as a r
 | What | From |
 |---|---|
 | Congress | Hugging Face `austin-starks/congressional-stock-trades`, plus the newest House reports read from the House Clerk |
+| Trump and the administration | Open Cabinet (`tbrown034/open-cabinet`, MIT, Trevor Brown), read from Office of Government Ethics reports |
 | Fund holdings | Hugging Face `ZipLime/institutional-portfolio-13f` |
 | Insiders, 13D and 13G | SEC EDGAR daily index and quarterly bulk files |
 | Prices | Yahoo Finance |
@@ -27,4 +28,4 @@ The SEC asks automated visitors for a contact address: set `SEC_CONTACT`, as a r
 
 The Senate's own site refuses automated visits, so Senate trades depend on the Hugging Face dataset.
 `static_data/tracked_managers.csv` lists the managers followed closely; `gap` is the tested yearly edge through December 22, 2026.
-US law (5 U.S.C. 13107) bars commercial use of the Congress reports.
+US law (5 U.S.C. 13107) bars commercial use of the Congress and administration reports.

@@ -1,6 +1,6 @@
 """Collect everything and rebuild the website's data. Usage: python run.py"""
 import datetime as dt, sys
-from tracker import build, congress, extras, funds, prices, sec
+from tracker import build, congress, executive, extras, funds, prices, sec
 
 
 def age(day):
@@ -24,6 +24,14 @@ def main():
     f = funds.collect()
     source("Fund holdings (Form 13F)", "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets", f["managers"].filed.max(), 10, len(f["managers"]))
 
+    admin = None
+    try:
+        s = f["stocks"]
+        admin = executive.collect(dict(zip(s.t, s.nm)), dict(zip(s.t, s.holders)))
+    except Exception as e:                                   # the rest of the site still updates
+        print("administration failed:", repr(e))
+    source("The President and administration (OGE Forms 278)", "https://www.oge.gov/web/oge.nsf/Officials%20Individual%20Disclosures%20Search%20Collection", admin and admin[0].filed.max(), 45, len(admin[0]) if admin else 0)
+
     insiders = stakes = None
     try:
         insiders, stakes = sec.collect()
@@ -36,13 +44,13 @@ def main():
     s, h = f["stocks"], f["holdings"]
     want = set(s[s.holders >= 25].t) | set(trades[(trades.filed >= build.DAY(5 * 365)) & trades.ticker.notna()].ticker)
     want |= set(h[h.m.isin(f["tracked"].index) & (h.w > .005)].t.dropna()) | {"SPY"}
-    for x in (insiders, stakes):
+    for x in (insiders, stakes, admin and admin[0][admin[0].filed >= build.DAY(5 * 365)]):
         if x is not None:
             want |= set(x.ticker.dropna())
     p = prices.collect(sorted(want))
     source("Prices (Yahoo Finance)", "https://finance.yahoo.com", str(p[0].index[-1].date()), 5, p[0].shape[1])
     more, extra_status = extras.collect(p[2])
-    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status)
+    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin)
     broken += [f"{x['name']}: {x.get('error', 'no data')}" for x in extra_status if not x["ok"]]
     if broken:
         print("\nNeeds attention:\n- " + "\n- ".join(broken))

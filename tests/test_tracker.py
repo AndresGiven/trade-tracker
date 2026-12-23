@@ -3,7 +3,7 @@ import datetime as dt, sys, unittest
 from pathlib import Path
 import numpy as np, pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tracker import build, congress, extras, sec
+from tracker import build, congress, executive, extras, sec
 
 
 class HouseReport(unittest.TestCase):
@@ -55,6 +55,19 @@ class Insiders(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         r = rows[0]
         self.assertEqual((r["side"], r["shares"], r["price"], r["value"], r["traded"], r["who"], r["role"]), ("buy", 200, 15, 3000, "2026-12-02", "JANE Q DOE", "CEO, Director"))
+
+
+class Administration(unittest.TestCase):
+    def test_company_names(self):
+        names = {"KHC": "KRAFT HEINZ CO", "ADP": "AUTOMATIC DATA PROCESSING IN", "GOOG": "ALPHABET INC", "GOOGL": "ALPHABET INC", "AAA": "TWIN CORP", "BBB": "TWIN INC"}
+        find = extras.matcher(names, dict.fromkeys(names, 50))
+        got = [executive.company(n, find) for n in ("KRAFT HEINZ CO COM", "AUTOMATIC DATA PROCESSIN", "ALPHABET INC CL C", "ALPHABET INC", "TWIN CORP", "KRAFT FOODS")]
+        self.assertEqual(got, ["KHC", "ADP", "GOOG", "GOOGL", None, None])
+
+    def test_repeated_trades_become_one_line(self):
+        r = dict(filed="2026-12-01", traded="2026-11-01", ticker="KHC", side="buy", code="common_stock", low=1001, high=15000)
+        x = build.together([r, dict(r, traded="2026-11-05"), dict(r, side="sell", high=None)])
+        self.assertEqual([(i["side"], i["low"], i["high"], i["n"], i["traded"]) for i in x], [("buy", 2002, 30000, 2, "2026-11-05"), ("sell", 1001, 1001, 1, "2026-11-01")])
 
 
 class Trimming(unittest.TestCase):

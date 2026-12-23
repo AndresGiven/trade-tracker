@@ -20,13 +20,17 @@ ROW = re.compile(r"^(?P<a>.*?)\s*\b(?P<t>P|S \(partial\)|S|E)\s+(?P<d>\d\d/\d\d/
 STOP = re.compile(r"^(F\s+S\s*:|S\s+O\s*:|D\s*:|L\s*:|C\s*:|Filing ID|\* For the|ID Owner Asset|Type Date|\$200\?)")
 
 
+# Share classes that some sources print without the dash
+CLASSES = {x.replace("-", ""): x for x in "BRK-A BRK-B BF-A BF-B HEI-A LEN-B MOG-A MOG-B UHAL-B AKO-A AKO-B GEF-B CWEN-A CRD-A CRD-B WSO-B BIO-B GTN-A STZ-B TAP-A PBR-A MKC-V BH-A".split()}
+
+
 def ticker(t, asset=""):
     if not isinstance(t, str):
         return None
     t = re.sub(r"[./]", "-", t.upper().strip())
     if not re.fullmatch(r"[A-Z]{1,5}(-[A-Z]{1,2})?", t) or t in ("NAN", "NONE", "N-A", "NA"):
         return None
-    return None if NOT_TICKERS.get(t, "\0") in str(asset).lower() else t
+    return None if NOT_TICKERS.get(t, "\0") in str(asset).lower() else CLASSES.get(t, t)
 
 
 def legislators():
