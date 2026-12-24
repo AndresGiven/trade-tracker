@@ -1,7 +1,12 @@
 name: Update the tracker
 on:
   schedule:
-    - cron: "41 11 * * 1-6"      # 11:41 UTC, before US markets open; the SEC's index for the previous day is out by then
+    # 11:41 UTC is before US markets open, and the SEC's index for the previous day is out by then.
+    # GitHub sometimes starts a scheduled run hours late or not at all, so there are later tries; "needed" skips them once one has worked.
+    - cron: "41 11 * * 1-6"
+    - cron: "23 13 * * 1-6"
+    - cron: "52 15 * * 1-6"
+    - cron: "37 19 * * 1-6"
   workflow_dispatch:
   push:
     branches: [main]
@@ -13,7 +18,26 @@ permissions:
   issues: write
 concurrency: {group: update, cancel-in-progress: false}
 jobs:
+  needed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: {go: "${{ steps.age.outputs.go }}"}
+    steps:
+      - id: age
+        # a scheduled run is skipped if the live site was rebuilt in the last 12 hours; if that can't be read, it runs
+        run: |
+          SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data/meta.json"
+          go=yes
+          if [ "${{ github.event_name }}" = schedule ]; then
+            built=$(curl -fsSL -m 30 "$SITE?$(date +%s)" | jq -r '.built // empty') || built=""
+            at=$(date -u -d "$built" +%s 2>/dev/null) || at=0
+            if [ -n "$built" ] && [ $(( $(date +%s) - at )) -lt 43200 ]; then go=no; fi
+            echo "site last rebuilt: ${built:-unknown}; run now: $go"
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
   update:
+    needs: needed
+    if: needs.needed.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
