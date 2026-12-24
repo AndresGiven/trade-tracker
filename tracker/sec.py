@@ -7,7 +7,7 @@ The SEC allows 10 requests a second and asks for a contact address in SEC_CONTAC
 import csv, datetime as dt, io, json, os, re, time, zipfile
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
-import pandas as pd
+import numpy as np, pandas as pd
 from .common import STATE, Pace, get
 from .congress import ticker
 
@@ -70,6 +70,38 @@ def xml_of(text, tag):
     return strip(ET.fromstring(re.sub(r"\s\w+:\w+=\"[^\"]*\"", "", body)))
 
 
+def symbol(s):
+    """The stock in a filing's ticker box, where people also write "N/A", an exchange or several share classes."""
+    s = re.sub(r"^\W*(nyse|nasdaq|otc|amex|tsx)[\w ]*:\s*", "", str(s or "").strip(), flags=re.I)
+    if re.fullmatch(r"\W*(n\W{0,2}a|none|nil|null|no|not (listed|applicable|traded|public).*|x{3,})\W*", s, re.I):
+        return None
+    return ticker(re.split(r"[,;/ ]", s)[0])
+
+
+def doubtful(d, adj, splits, daily, times=5):
+    """Empties the value of trades whose price is far above the market's: some filers type the total, or another currency, as the price of
+    one share, or report a preferred share under the common stock's ticker.
+    A trade above $100 million that would take 5,000 usual days of trading in the stock can't be right either: that is a wrong number of shares.
+    Prices here are adjusted for splits and dividends, so later splits are undone and older trades get more room.
+    Yahoo sometimes lists a split without adjusting for it, so of the two readings the higher price counts."""
+    if d is None or not len(d):
+        return d
+    d = d.reset_index(drop=True)
+    col, day = {t: i for i, t in enumerate(adj.columns)}, pd.to_datetime(d.traded.fillna(d.filed), errors="coerce")
+    a, t = adj.ffill(limit=7).to_numpy("float64"), d.ticker.to_numpy()
+    i, j = adj.index.searchsorted(day, side="right") - 1, np.array([col.get(x, -1) for x in t])
+    ok = (i >= 0) & (j >= 0) & day.notna().to_numpy()
+    market = np.full(len(d), np.nan)
+    market[ok] = a[i[ok], j[ok]]
+    when = day.dt.strftime("%Y-%m-%d").to_numpy()
+    for k in np.flatnonzero(ok & d.ticker.isin(splits).to_numpy()):
+        market[k] *= max(1, np.prod([f for on, f in splits[t[k]] if on > when[k]]))
+    years = ((adj.index[-1] - day).dt.days / 365).clip(lower=0).to_numpy()
+    odd = (d.price / market > times * 1.1 ** years).to_numpy() | (np.isfinite(market) & (d.value > 1e8) & (d.value > 5000 * d.ticker.map(daily))).to_numpy()
+    print(f"insiders: {odd.sum():,} of {len(d):,} trades can't be right")
+    return d.assign(value=d.value.where(~odd))
+
+
 def insider_rows(text, acc, filed, url):
     """Open-market purchases and sales, one row per side."""
     r = xml_of(text, "ownershipDocument")
@@ -92,7 +124,7 @@ def insider_rows(text, acc, filed, url):
             s["v"] += n * p
             s["d"].append((t.findtext("transactionDate/value") or "")[:10])
             s["after"] = num(t.findtext("postTransactionAmounts/sharesOwnedFollowingTransaction/value"))
-    return [dict(acc=acc, filed=filed, traded=max(s["d"]), ticker=ticker(re.split(r"[,;/ ]", (r.findtext("issuer/issuerTradingSymbol") or "").strip())[0]), company=r.findtext("issuer/issuerName"),
+    return [dict(acc=acc, filed=filed, traded=max(s["d"]), ticker=symbol(r.findtext("issuer/issuerTradingSymbol")), company=r.findtext("issuer/issuerName"),
                  who_cik=(o.findtext("reportingOwnerId/rptOwnerCik") or "").zfill(10), who=flip(o.findtext("reportingOwnerId/rptOwnerName")), role=role, side="buy" if c == "P" else "sell",
                  shares=s["n"], price=round(s["v"] / s["n"], 4), value=round(s["v"]), after=s["after"], plan=int(flag(r, "aff10b5One")), url=url) for c, s in sides.items() if s["v"] < 2e10]
 
@@ -116,7 +148,7 @@ def stake_rows(text, acc, filed, url, form, symbols):
     first = lambda *tags: next((e.text.strip() for t in tags for e in r.iter(t) if e.text and e.text.strip()), None)
     co = (first("issuerCIK", "issuerCik") or "").zfill(10)
     who = [e.text.strip() for e in r.iter("reportingPersonName") if e.text]
-    pcts = [num(e.text) for t in ("percentOfClass", "classPercent") for e in r.iter(t) if e.text and num(e.text) is not None]
+    pcts = [num(e.text) for t in ("percentOfClass", "classPercent") for e in r.iter(t) if e.text and num(e.text) is not None and num(e.text) <= 100]
     held = [num(e.text) for t in ("aggregateAmountOwned", "reportingPersonBeneficiallyOwnedAggregateNumberOfShares") for e in r.iter(t) if e.text and num(e.text) is not None]
     filer = re.search(r"FILED BY:.*?COMPANY CONFORMED NAME:\s*(.+?)\n.*?CENTRAL INDEX KEY:\s*(\d+)", text, re.S)
     date = first("dateOfEvent", "eventDateRequiresFilingThisStatement") or ""
@@ -143,6 +175,10 @@ def load(name, since):
     for c in ("shares", "price", "value", "after", "plan", "pct"):
         if c in d:
             d[c] = pd.to_numeric(d[c], errors="coerce")
+    if "pct" in d:
+        d["pct"] = d.pct.where(d.pct <= 100)                           # nobody owns more than all of a company
+    if "price" in d:                                                   # files saved before symbol() read "N/A" as N; the only real N was NetSuite
+        d["ticker"] = d.ticker.mask((d.ticker == "N") & ~d.company.str.contains("netsuite", case=False, na=False) | d.ticker.isin(["NO", "NOT", "NYSE"]))
     return d[d.filed >= since].drop_duplicates(["acc"] + (["side"] if "side" in d else []))
 
 
@@ -172,7 +208,7 @@ def bulk(year, q):
     g = g.merge(s[s.DOCUMENT_TYPE == "4"], on="ACCESSION_NUMBER").merge(o.drop_duplicates("ACCESSION_NUMBER"), on="ACCESSION_NUMBER")
     rel = g.RPTOWNER_RELATIONSHIP.fillna("").str.replace("TenPercentOwner", "10% owner")
     title = g.RPTOWNER_TITLE.fillna("").str.strip()
-    out = pd.DataFrame(dict(acc=g.ACCESSION_NUMBER, filed=day(g.FILING_DATE), traded=g.traded, ticker=[ticker(re.split(r"[,;/ ]", str(a).strip())[0]) for a in g.ISSUERTRADINGSYMBOL], company=g.ISSUERNAME,
+    out = pd.DataFrame(dict(acc=g.ACCESSION_NUMBER, filed=day(g.FILING_DATE), traded=g.traded, ticker=[symbol(a if isinstance(a, str) else None) for a in g.ISSUERTRADINGSYMBOL], company=g.ISSUERNAME,
           who_cik=g.RPTOWNERCIK.str.zfill(10), who=g.RPTOWNERNAME.map(flip), role=[b.replace("Officer", a) if a else b for a, b in zip(title, rel)], side=g.TRANS_CODE.map({"P": "buy", "S": "sell"}), shares=g.shares,
           price=(g.value / g.shares).round(4), value=g.value.round(), after=g.after, plan=g.get("AFF10B5ONE", pd.Series("", g.index)).astype(str).str.lower().isin(["1", "true"]).astype(int),
           url=[f"{ARCH}edgar/data/{int(c)}/{a.replace('-', '')}/{a}-index.htm" for c, a in zip(g.ISSUERCIK, g.ACCESSION_NUMBER)]))

@@ -17,7 +17,8 @@ COLS = ["pid", "name", "filed", "traded", "ticker", "asset", "code", "side", "lo
 SIDE = {"purchase": "buy", "sale": "sell", "exchange": "exchange"}
 NOT_TICKERS = {"ANT": "anthropic"}      # private companies written with a made-up ticker
 ROW = re.compile(r"^(?P<a>.*?)\s*\b(?P<t>P|S \(partial\)|S|E)\s+(?P<d>\d\d/\d\d/\d{4})\s+\d\d/\d\d/\d{4}\s+(?P<m>(?:\$|Over)[\d,$ -]*)\s*$")
-STOP = re.compile(r"^(F\s+S\s*:|S\s+O\s*:|D\s*:|L\s*:|C\s*:|Filing ID|\* For the|ID Owner Asset|Type Date|\$200\?)")
+STOP = re.compile(r"^(F\s+S\s*:|S\s+O\s*:|D\s*:|L\s*:|C\s*:|\* For the)")
+HEADER = re.compile(r"^(Filing ID|ID Owner Asset|Type Date|\$200\?)")      # a new page can start in the middle of a trade
 
 
 # Share classes that some sources print without the dash
@@ -96,7 +97,7 @@ def parse_ptr(text):
             cur = dict(owner={"SP": "spouse", "JT": "joint", "DC": "child"}.get(own[1], None) if own else "self", asset=a[own.end():] if own else a,
                        side={"P": "buy", "E": "exchange"}.get(m["t"], "sell"), traded=dt.datetime.strptime(m["d"], "%m/%d/%Y").date().isoformat(), amount=m["m"])
             rows.append(cur)
-        elif cur is not None:
+        elif cur is not None and not HEADER.match(line):
             if not line or STOP.match(line):
                 cur = None
                 continue
@@ -154,11 +155,27 @@ def house_direct(leg, skip):
     return pd.DataFrame([r for g in got for r in g[0]], columns=COLS), [r for g in got for r in g[1]]
 
 
+def once(d):
+    """An amended report repeats trades that were already public. Each trade counts once, from the day it first appeared,
+    but identical trades within one report are separate trades."""
+    same = ["pid", "traded", "what", "side", "low", "high", "owner"]
+    x = d.assign(what=d.ticker.fillna(d.asset.astype(str).str.lower().str.strip()))
+    x["nth"] = x.groupby([*same, "doc"], dropna=False).cumcount()
+    return d[~x.duplicated([*same, "nth"])]
+
+
 def collect():
     leg = legislators()
     d = dataset()
     new, scans = house_direct(leg, known_docs() | set(d.doc))
     d = pd.concat([d, new], ignore_index=True) if len(new) else d
-    d = d[(d.filed >= d.traded) & (d.traded >= "2012-01-01")].sort_values(["filed", "traded", "pid"]).reset_index(drop=True)
+    wrong = d[(d.filed < d.traded) & (d.filed >= (dt.date.today() - dt.timedelta(days=365)).isoformat())].groupby("pid").size()      # mistyped dates
+    for pid, n in wrong.items():
+        if pid in leg:
+            leg[pid]["wrong"] = int(n)
+    d = d[(d.filed >= d.traded) & (d.traded >= "2012-01-01")].sort_values(["filed", "traded", "pid"], kind="stable")
+    n = len(d)
+    d = once(d).reset_index(drop=True)
+    print(f"congress: {n - len(d)} trades repeated in amended reports and {wrong.sum()} with an impossible date are left out")
     print(f"congress: {len(d):,} trades, {len(new)} read directly from the House, {len(scans)} scans waiting, newest filing {d.filed.max()}")
     return d, leg, scans

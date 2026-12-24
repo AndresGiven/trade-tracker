@@ -32,7 +32,18 @@ def person(o):
     title, agency = o["title"], o.get("agency") or ""
     if agency and title in ("Secretary", "Deputy Secretary", "Administrator", "Commissioner", "Director", "Chairman", "Deputy Director for Management", "Deputy Commissioner", "Member, Board of Governors"):
         title = f"{title}, {agency}"
-    return dict(name=f"{first} {last}".strip(), last=last, party="", state="", district=None, chamber="Administration", serving=not o.get("formerOfficial"), committees=[], title=title)
+    return dict(name=f"{first} {last}".strip(), last=last, party="", state="", district=None, chamber="Administration", serving=not o.get("formerOfficial"), committees=[], title=title, since=o.get("confirmedDate"))
+
+
+def one_each(people):
+    """The source is late to mark people who left, so of two holders of one cabinet post the one confirmed last is serving."""
+    posts = {}
+    for k, p in people.items():
+        if p["serving"] and re.match(r"Secretary|Attorney General|Director of National Intelligence", p["title"]):
+            posts.setdefault(p["title"], []).append(k)
+    for ks in posts.values():
+        for k in sorted(ks, key=lambda k: people[k]["since"] or "")[:-1]:
+            people[k]["serving"] = False
 
 
 def collect(stocks, holders):
@@ -58,6 +69,7 @@ def collect(stocks, holders):
             n = [float(x.replace(",", "")) for x in re.findall(r"\$([\d,]+)", t.get("amount") or "")]
             rows.append(dict(pid=o["slug"], name=p["name"], filed=filed, traded=t["date"], ticker=tick, asset=name, code="OP" if kind == "option" else kind, side=SIDE.get(t["type"], "other"),
                              low=n[0] if n else None, high=n[1] if len(n) > 1 else None, owner=None, url=(t["sourceUrl"] or "").replace(" ", "%20"), doc=t["sourceUrl"], late=bool(t.get("lateFilingFlag"))))
+    one_each(people)
     t = pd.DataFrame(rows, columns=COLS + ["late"])
     t = t[t.filed >= t.traded].sort_values(["filed", "traded", "pid"]).reset_index(drop=True)
     print(f"administration: {len(t):,} trades by {t.pid.nunique()} officials, {t.ticker.notna().sum():,} with a ticker, {undated} without a date, newest filing {t.filed.max()}")

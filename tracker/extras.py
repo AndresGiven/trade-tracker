@@ -77,6 +77,12 @@ def matcher(names, holders=None):
     return find
 
 
+def owner(name, find):
+    """The listed company behind a contractor, which often signs as a subsidiary."""
+    n = re.sub(r"^the ", "", str(name).lower())
+    return next((t for k, t in OWNED if n.startswith(k) or k in n and len(k) > 9), None) or find(name)
+
+
 def contracts(find):
     """New federal contract money over the past year, from USAspending.gov. (Military contracts appear there about 90 days late.)"""
     end = dt.date.today()
@@ -85,7 +91,7 @@ def contracts(find):
         q = dict(filters=dict(time_period=[dict(start_date=(end - dt.timedelta(days=365)).isoformat(), end_date=end.isoformat())], award_type_codes=["A", "B", "C", "D"]), category="recipient", limit=100, page=page)
         r = json.loads(get("https://api.usaspending.gov/api/v2/search/spending_by_category/recipient/", headers={"Content-Type": "application/json"}, data=json.dumps(q).encode(), timeout=120))
         for x in r["results"]:
-            t = find(x["name"])
+            t = owner(x["name"], find)
             if t:
                 out[t] += x["amount"]
         if not r["page_metadata"]["hasNext"]:
@@ -98,7 +104,8 @@ OWNED = [("electric boat", "GD"), ("bath iron works", "GD"), ("general dynamics"
          ("orbital sciences", "NOC"), ("huntington ingalls", "HII"), ("newport news shipbuilding", "HII"), ("boeing", "BA"), ("optum", "UNH"), ("humana", "HUM"), ("accenture federal", "ACN"), ("l3harris", "LHX"), ("l3 technologies", "LHX"),
          ("harris corporation", "LHX"), ("bell textron", "TXT"), ("oshkosh defense", "OSK"), ("leidos", "LDOS"), ("science applications", "SAIC"), ("booz allen", "BAH"), ("mckesson", "MCK"), ("merck sharp", "MRK"), ("pfizer", "PFE"),
          ("moderna", "MRNA"), ("dell federal", "DELL"), ("international business machines", "IBM"), ("amazon web services", "AMZN"), ("microsoft", "MSFT"), ("honeywell", "HON"), ("centene", "CNC"), ("health net federal", "CNC"), ("fluor", "FLR"),
-         ("jacobs", "J"), ("aecom", "ACM"), ("kbr", "KBR"), ("caci", "CACI"), ("kellogg brown", "KBR"), ("palantir", "PLTR"), ("space exploration technologies", "SPCX")]
+         ("jacobs", "J"), ("aecom", "ACM"), ("kbr", "KBR"), ("caci", "CACI"), ("kellogg brown", "KBR"), ("palantir", "PLTR"), ("space exploration technologies", "SPCX"),
+         ("amerisourcebergen", "COR"), ("national steel and shipbuilding", "GD"), ("hii mission", "HII"), ("qtc medical", "LDOS"), ("oracle", "ORCL"), ("cgi federal", "GIB")]
 
 
 def awards(find, first=2015, least=50e6):
@@ -119,8 +126,7 @@ def awards(find, first=2015, least=50e6):
             path.parent.mkdir(exist_ok=True)
             pd.DataFrame(rows, columns=["company", "day", "usd", "agency", "award", "what"]).to_csv(path, index=False, compression={"method": "gzip", "mtime": 1})
         for x in pd.read_csv(path, dtype={"company": str}).itertuples():
-            name = str(x.company).lower()
-            t = next((t for k, t in OWNED if name.startswith(k) or k in name and len(k) > 9), None) or find(x.company)
+            t = owner(x.company, find)
             if t:
                 wait = 90 if "Defense" in str(x.agency) else 7
                 out.append((t, x.day, x.usd, x.agency, (dt.date.fromisoformat(x.day) + dt.timedelta(days=wait)).isoformat()))

@@ -3,7 +3,8 @@
 const $ = s => document.querySelector(s), main = $("#main");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const nf = (n, d = 0) => n == null ? "" : n.toLocaleString("en-US", {maximumFractionDigits: d, minimumFractionDigits: d});
-const money = n => n == null ? "" : (n < 0 ? "−" : "") + "$" + (a => a >= 1e12 ? nf(a / 1e12, 2) + "T" : a >= 1e9 ? nf(a / 1e9, 1) + "B" : a >= 1e6 ? nf(a / 1e6, 1) + "M" : a >= 1e3 ? nf(a / 1e3) + "K" : nf(a))(Math.abs(n));
+let exact = false;                                            // full numbers while a table is being copied
+const money = n => n == null ? "" : exact ? String(Math.round(n)) : (n < 0 ? "−" : "") + "$" + (a => a >= 1e12 ? nf(a / 1e12, 2) + "T" : a >= 1e9 ? nf(a / 1e9, 1) + "B" : a >= 1e6 ? nf(a / 1e6, 1) + "M" : a >= 1e3 ? nf(a / 1e3) + "K" : nf(a))(Math.abs(n));
 const signed = (n, d = 1, u = "") => n == null ? "" : `<span class="${n > 0 ? "buy" : n < 0 ? "sell" : ""}">${n > 0 ? "+" : n < 0 ? "−" : ""}${nf(Math.abs(n), d)}${u}</span>`;
 const day = s => s ? new Date(s + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
 const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`; };
@@ -19,10 +20,25 @@ let watch = new Set(store.get("watch", []));
 const star = id => `<button data-watch="${esc(id)}" aria-pressed="${watch.has(id)}">${watch.has(id) ? "Following" : "Follow"}</button>`;
 
 const cache = {};
-const load = (f, how = "json") => cache[f] ??= fetch("data/" + f).then(r => { if (!r.ok) throw Error(f); return r[how](); });
-const rows = f => cache["rows:" + f] ??= load(f).then(d => d.rows.map(r => Object.fromEntries(d.cols.map((c, i) => [c, r[i]]))));
+let mode = "default";
+const kept = (k, get) => cache[k] ??= get().catch(e => { delete cache[k]; throw e; });      // a failed download is tried again next time
+const load = (f, how = "json") => kept(f, () => fetch("data/" + f, {cache: mode}).then(r => { if (!r.ok) throw Error(f); return r[how](); }));
+const rows = f => kept("rows:" + f, () => load(f).then(d => d.rows.map(r => Object.fromEntries(d.cols.map((c, i) => [c, r[i]])))));
 const crc = s => { let c = -1; for (const b of new TextEncoder().encode(s)) { c ^= b; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return (c ^ -1) >>> 0; };
-const shard = async (dir, k) => (await load(`${dir}/${crc(k) % (await load("meta.json")).shards}.json`))[k];
+const shard = async (dir, k, again) => {
+  const {shards, built} = await load("meta.json"), got = (await load(`${dir}/${crc(k) % shards}.json`))[k];
+  if (got || again) return got;
+  const now = await fetch("data/meta.json", {cache: "no-cache"}).then(r => r.json()).catch(() => null);      // the site may have been rebuilt while this page was open
+  if (!now || now.built === built) return;
+  for (const f in cache) delete cache[f];
+  mode = "no-cache";
+  return shard(dir, k, true);
+};
+/* What a page needs to begin. If the visitor has gone to another page in the meantime, this one stops here. */
+const need = async list => { const me = turn, got = await Promise.all(list); if (me !== turn) throw Error("left the page"); return got; };
+/* Does the text contain every typed word, whatever the order, accents or dots? */
+const fold = s => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase().replace(/[.,-]/g, " ");
+const typed = q => { const w = fold(q).split(/\s+/).filter(Boolean); return s => !w.length || (s = fold(s), w.every(x => s.includes(x))); };
 
 /* A sortable table that shows 100 rows at a time. Columns: [heading, cell html, sort value or null, right-aligned?] */
 let made = 0;
@@ -40,14 +56,19 @@ function ordered(t) {
 }
 function draw(id) {
   const t = tables[id], l = ordered(t);
-  return `<div class="panel"><table class="stack"><thead><tr>${t.cols.map((c, i) => `<th class="${c[3] ? "r" : ""}" ${t.sort === i ? `aria-sort="${t.up ? "ascending" : "descending"}"` : ""}>${c[2] ? `<button data-sort="${id},${i}">${c[0]}${t.sort === i ? (t.up ? " ↑" : " ↓") : ""}</button>` : c[0]}</th>`).join("")}</tr></thead>
+  const by = t.cols.map((c, i) => c[2] ? `<option value="${i}"${t.sort === i ? " selected" : ""}>${c[0] || "Other"}</option>` : "").join("");
+  return (by && t.list.length > 3 ? `<div class="bar sortby"><label>Sort by <select data-by="${id}">${t.sort < 0 ? '<option value="-1">As listed</option>' : ""}${by}</select></label>${t.sort < 0 ? "" : `<button data-sort="${id},${t.sort}" aria-label="Reverse the order">${t.up ? "↑" : "↓"}</button>`}</div>` : "") + `<div class="panel"><table class="stack"><thead><tr>${t.cols.map((c, i) => `<th class="${c[3] ? "r" : ""}" ${t.sort === i ? `aria-sort="${t.up ? "ascending" : "descending"}"` : ""}>${c[2] ? `<button data-sort="${id},${i}">${c[0]}${t.sort === i ? (t.up ? " ↑" : " ↓") : ""}</button>` : c[0]}</th>`).join("")}</tr></thead>
   <tbody>${l.slice(0, t.show).map(r => `<tr>${t.cols.map((c, i) => `<td class="${c[3] ? "r" : ""}${i ? "" : " lead"}" data-l="${c[0]}">${c[1](r) ?? ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
   <div class="bar more">${l.length > t.show ? `<button data-more="${id}">Show more</button>` : ""}<small>${nf(Math.min(t.show, l.length))} of ${nf(l.length)}</small>${t.csv ? `<button data-csv="${id}">Copy as CSV</button>` : ""}</div>`;
 }
-const plain = h => { const d = document.createElement("div"); d.innerHTML = h ?? ""; return d.textContent.trim().replace(/\s+/g, " "); };
+const plain = h => {
+  const d = document.createElement("template");
+  d.innerHTML = String(h ?? "").replace(/<a href="(https:[^"]*)"[^>]*>(Filing|Post|Archive)<\/a>/g, "$1").replace(/<small|<br>/g, "; $&");
+  return d.content.textContent.replace(/\s+/g, " ").replace(/^[;\s]+|[;\s]+$/g, "").replace(/\s*;[;\s]*/g, "; ");
+};
 
 function chart(series, dates, names) {
-  const W = 900, H = 300, L = 8, R = 96, T = 16, B = 28, all = series.flat().filter(v => v != null);
+  const slim = innerWidth <= 640, W = slim ? 420 : 900, H = slim ? 250 : 300, L = 8, R = 96, T = 16, B = 28, all = series.flat().filter(v => v != null);
   if (all.length < 4) return "";
   const lo = Math.min(...all), hi = Math.max(...all), x = i => L + i * (W - L - R) / (dates.length - 1), y = v => T + (hi - v) / (hi - lo || 1) * (H - T - B);
   const ends = series.map(s => y(s.at(-1)));
@@ -68,15 +89,15 @@ const feedCols = () => [
   ["Traded", r => r[4] === "fund" ? "" : day(r[1]), r => r[1], 1], ["Made public", r => day(r[0]), r => r[0], 1], ["Source", r => link(r[10])]];
 
 pages.latest = async () => {
-  const [feed, meta] = await Promise.all([load("feed.json"), load("meta.json")]);
+  const [feed, meta] = await need([load("feed.json"), load("meta.json")]);
   const has = k => feed.some(r => r[4] === k);
   main.innerHTML = `<h1>Latest disclosed trades</h1><p class="mute">Updated ${new Date(meta.built).toLocaleString("en-US", {dateStyle: "medium", timeStyle: "short"})}. ${nf(Object.values(meta.counts).reduce((a, b) => a + b, 0))} people and firms, ${nf(meta.stocks)} stocks.</p>
   <div class="bar" id="kinds">${["", ...Object.keys(KIND).filter(has)].map(k => `<button data-k="${k}" aria-pressed="${S.kind === k}">${k ? KIND[k] : "Everyone"}</button>`).join("")}</div>
   <div class="bar"><label>Show <select id="side"><option value="">all trades</option><option value="buy">purchases</option><option value="sell">sales</option></select></label><label><input type="checkbox" id="mine" style="min-height:24px;width:22px"> Only who I follow</label><input type="search" id="q" placeholder="Filter by name or stock" aria-label="Filter by name or stock"></div><div id="list"></div>`;
   $("#side").value = S.side; $("#mine").checked = S.mine; $("#q").value = S.q;
   const show = () => {
-    const q = S.q.toLowerCase();
-    $("#list").innerHTML = table(feed.filter(r => (!S.kind || r[4] === S.kind) && (!S.side || r[7] === S.side) && (!S.mine || watch.has(r[2]) || watch.has("t:" + r[5])) && (!q || (r[3] + " " + (r[5] || "") + " " + r[6]).toLowerCase().includes(q))), feedCols(), {csv: 1, empty: S.mine && !watch.size ? "You aren't following anyone yet. Open a person or stock and press Follow." : "No trades match."});
+    const q = typed(S.q);
+    $("#list").innerHTML = table(feed.filter(r => (!S.kind || r[4] === S.kind) && (!S.side || r[7] === S.side) && (!S.mine || watch.has(r[2]) || watch.has("t:" + r[5])) && q(r[3] + " " + (r[5] || "") + " " + r[6])), feedCols(), {csv: 1, empty: S.mine && !watch.size ? "You aren't following anyone yet. Open a person or stock and press Follow." : "No trades match."});
   };
   $("#kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; S.kind = b.dataset.k; for (const x of $("#kinds").children) x.setAttribute("aria-pressed", x === b); show(); };
   $("#side").onchange = e => { S.side = e.target.value; show(); }; $("#mine").onchange = e => { S.mine = e.target.checked; show(); }; $("#q").oninput = e => { S.q = e.target.value; show(); };
@@ -97,35 +118,39 @@ const NOTE = {
   insider: "Officers, directors and 10% owners buying or selling their own company's stock on the open market.", activist: "Anyone who reported owning more than 5% of a company. A 13D means they may push for changes; a 13G means they say they won't."};
 
 pages.people = async () => {
-  const all = await rows("people.json"), kinds = Object.keys(KIND).filter(k => all.some(r => r.k === k));
-  main.innerHTML = `<h1>People and firms</h1><div class="bar" id="kinds">${kinds.map(k => `<button data-k="${k}">${{congress: "Congress", executive: "Trump and administration", fund: "Fund managers", insider: "Company insiders", activist: "5%+ owners"}[k]} <small style="color:inherit">${nf(all.filter(r => r.k === k).length)}</small></button>`).join("")}</div>
+  const [{counts}] = await need([load("meta.json")]), kinds = Object.keys(KIND).filter(k => counts[k]);
+  let all = [], asked;
+  main.innerHTML = `<h1>People and firms</h1><div class="bar" id="kinds">${kinds.map(k => `<button data-k="${k}">${{congress: "Congress", executive: "Trump and administration", fund: "Fund managers", insider: "Company insiders", activist: "5%+ owners"}[k]} <small style="color:inherit">${nf(counts[k])}</small></button>`).join("")}</div>
   <div class="bar" id="opts"></div><p class="mute" id="note"></p><div id="list"></div>`;
   const show = () => {
-    const k = S.pk, q = S.pq.toLowerCase(), f = $("#pf")?.value || "";
-    let l = all.filter(r => r.k === k && (!q || (r.n + " " + r.sub + " " + (r.t || "") + " " + (r.com || []).join(" ")).toLowerCase().includes(q)));
+    const k = S.pk, q = typed(S.pq), f = $("#pf")?.value || "";
+    let l = all.filter(r => q(r.n + " " + r.sub + " " + (r.t || "") + " " + (r.com || []).join(" ")));
     if (k === "congress") l = l.filter(r => (f === "all" || r.on) && (!["D", "R", "House", "Senate"].includes(f) || r.party === f || r.chamber === f));
     if (k === "executive") l = l.filter(r => f || r.on);
     if (k === "fund") l = l.filter(r => !f ? r.star : f === "picks" ? r.pc || r.pg : f === "long" ? r.tr : 1);
     if (k === "insider") l = l.filter(r => f ? 1 : r.vol > 0);
     $("#list").innerHTML = table(l, PCOLS[k], {sort: {congress: 1, executive: 2, fund: f === "all" ? 1 : 8, insider: 2, activist: 2}[k], csv: 1, empty: "Nobody matches."});
   };
-  const pick = k => {
-    S.pk = k;
+  const pick = async k => {
+    S.pk = asked = k; all = [];
     for (const b of $("#kinds").children) b.setAttribute("aria-pressed", b.dataset.k === k);
     const o = {congress: [["", "Serving now"], ["all", "Including former members"], ["D", "Democrats"], ["R", "Republicans"], ["House", "House"], ["Senate", "Senate"]], executive: [["", "Serving now"], ["all", "Including former officials"]], fund: [["", "Well-known managers"], ["picks", "Our top 10 lists"], ["long", "Long track records"], ["all", "All managers"]], insider: [["", "Bought in the past year"], ["all", "Everyone who traded"]], activist: []}[k];
     $("#opts").innerHTML = (o.length ? `<label>Show <select id="pf">${o.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select></label>` : "") + `<input type="search" id="pq" aria-label="Filter" placeholder="${k === "congress" ? "Name, state or committee" : k === "executive" ? "Name or agency" : "Name or company"}" value="${esc(S.pq)}">`;
     $("#note").textContent = NOTE[k];
-    if ($("#pf")) $("#pf").onchange = show;
-    $("#pq").oninput = e => { S.pq = e.target.value; show(); };
-    show();
+    $("#list").innerHTML = `<p class="mute">Loading…</p>`;
+    if ($("#pf")) $("#pf").onchange = () => all.length && show();
+    $("#pq").oninput = e => { S.pq = e.target.value; if (all.length) show(); };
+    const [got] = await need([rows(`people-${k}.json`)]);
+    if (asked === k) { all = got; show(); }
   };
-  $("#kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { S.pq = ""; pick(b.dataset.k); } };
-  pick(kinds.includes(S.pk) ? S.pk : kinds[0]);
+  $("#kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { S.pq = ""; pick(b.dataset.k).catch(e => { if (e.message !== "left the page" && $("#list")) $("#list").innerHTML = `<p>The list didn't arrive. Press the button again to retry.</p>`; }); } };
+  await pick(kinds.includes(S.pk) ? S.pk : kinds[0]);
 };
 
+const ODD = "<small>The numbers in the filing don't fit the stock's price</small>";
 const fact = (b, t) => b === "" || b == null ? "" : `<div><b>${b}</b><small>${t}</small></div>`;
 pages.p = async id => {
-  const [all, d] = await Promise.all([rows("people.json"), shard("people", id)]), r = all.find(x => x.id === id);
+  const [d] = await need([shard("people", id)]), r = d && (d.r ?? (await need([rows("people.json")]))[0].find(x => x.id === id));
   if (!r || !d) return missing();
   let h = `<div class="top"><div><small>${KIND[r.k]}</small><h1>${esc(r.n)}</h1><p class="mute">${esc(r.sub)}</p></div>${star(id)}</div>`;
   if (r.k === "congress" || r.k === "executive") {
@@ -135,6 +160,7 @@ pages.p = async id => {
     if (r.id === "e-trump-donald-j") h += `<p><a href="#posts">His Truth Social posts, and the companies he names in them</a></p>`;
     if (r.com?.length) h += `<p><b>Committees:</b> ${r.com.map(esc).join(", ")}</p>`;
     if (d.scans?.length) h += `<p class="note">${d.scans.length} new scanned report${d.scans.length > 1 ? "s" : ""} not readable yet: ${d.scans.map(link).join(", ")}</p>`;
+    if (d.wrong) h += `<p class="note">${d.wrong} trade${d.wrong > 1 ? "s" : ""} from the past year ${d.wrong > 1 ? "are" : "is"} left out, because the filing gives an impossible date.</p>`;
     if (d.curve) h += `<h2>Growth of $100 copying their purchases</h2><p class="mute">Bought the day after each filing, sold when they disclose a sale. Before costs and taxes.</p>${chart([d.curve.a, d.curve.b], d.curve.d, ["Copying", "S&P 500"])}`;
     const by = {};
     if (d.top?.length) for (const [t, a, b, s, l] of d.top) by[t] = {t, a, b, s, l};
@@ -150,7 +176,7 @@ pages.p = async id => {
     <h2>Holdings</h2>${r.tr ? "" : `<p class="mute">The largest 25 are shown for managers outside the well-known and long-record lists.</p>`}${table(d.trades.filter(t => t[3] > 0), cols, {sort: 2, csv: 1, step: 50})}`;
     if (d.opts.length) h += `<h2>Options</h2><p class="mute">Value of the shares the options cover, not what was paid.</p>${table(d.opts, [["Stock", t => stock(t[0]) + `<small>${esc(t[1])}</small>`, t => t[0]], ["Type", t => t[2] === "Put" ? "Put (gains if it falls)" : "Call (gains if it rises)", t => t[2]], ["Value", t => money(t[3]), t => t[3], 1]], {sort: 2, step: 20})}`;
   } else if (r.k === "insider") {
-    h += `<div class="facts">${fact(money(r.vol), "bought in a year")}${fact(money(r.sold), "sold in a year")}${r.n1 ? fact(signed(r.avg1), "points vs S&amp;P per purchase, so far") : ""}</div>${table(d.trades, [["Stock", t => stock(t[2]) + `<small>${esc(t[3])}</small>`, t => t[2]], ["What", t => word(t[4]) + (t[10] ? "<small>Pre-scheduled plan</small>" : ""), t => t[4]], ["Value", t => money(t[5]), t => t[5], 1], ["Shares", t => nf(t[6]), t => t[6], 1], ["Price", t => t[7] == null ? "" : "$" + nf(t[7], 2), t => t[7], 1], ["Owned after", t => nf(t[11]), t => t[11], 1], ["Traded", t => day(t[1]), t => t[1], 1], ["Made public", t => day(t[0]), t => t[0], 1], ["Source", t => link(t[8])]], {csv: 1})}`;
+    h += `<div class="facts">${fact(money(r.vol), "bought in a year")}${fact(money(r.sold), "sold in a year")}${r.n1 ? fact(signed(r.avg1), "points vs S&amp;P per purchase, so far") : ""}</div>${table(d.trades, [["Stock", t => stock(t[2]) + `<small>${esc(t[3])}</small>`, t => t[2]], ["What", t => word(t[4]) + (t[10] ? "<small>Pre-scheduled plan</small>" : ""), t => t[4]], ["Value", t => t[5] == null ? ODD : money(t[5]), t => t[5], 1], ["Shares", t => nf(t[6]), t => t[6], 1], ["Price", t => t[7] == null ? "" : "$" + nf(t[7], 2), t => t[7], 1], ["Owned after", t => nf(t[11]), t => t[11], 1], ["Traded", t => day(t[1]), t => t[1], 1], ["Made public", t => day(t[0]), t => t[0], 1], ["Source", t => link(t[8])]], {csv: 1})}`;
   } else h += table(d.trades, [["Stock", t => (stock(t[2]) || "") + `<small>${esc(t[3])}</small>`, t => t[2] || t[3]], ["Report", t => esc(t[4]), t => t[4]], ["Owns", t => t[5] == null ? "" : nf(t[5], 1) + "%", t => t[5], 1], ["Shares", t => nf(t[6]), t => t[6], 1], ["Made public", t => day(t[0]), t => t[0], 1], ["Source", t => link(t[7])]], {csv: 1});
   main.innerHTML = h;
   if ($("#clone")) $("#clone").onclick = async () => {
@@ -160,7 +186,7 @@ pages.p = async id => {
 };
 
 pages.t = async t => {
-  const [all, d] = await Promise.all([rows("stocks.json"), shard("stocks", t)]), r = all.find(x => x.t === t);
+  const [d] = await need([shard("stocks", t)]), r = d && (d.r ?? (await need([rows("stocks.json")]))[0].find(x => x.t === t));
   if (!r || !d) return missing();
   const c = d.congress || [], x9 = d.executive || [], f = d.funds || [], n = d.insiders || [], a = d.stakes || [];
   let h = `<div class="top"><div><small>${esc(r.t)}${r.sec ? ", " + esc(r.sec) : ""}</small><h1>${esc(r.n)}</h1></div>${star("t:" + t)}</div>
@@ -170,7 +196,7 @@ pages.t = async t => {
   if (c.length) h += `<h2>Congress, past three years</h2>${table(c, [["Member", x => `<b>${person(x[1], x[2])}</b> <small>${esc(x[7])}</small>`, x => x[2]], ["What", x => word(x[3]), x => x[3]], ["Amount", x => range(x[4], x[5]), x => x[4], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[6])]], {step: 15, csv: 1})}`;
   if (x9.length) h += `<h2>Trump and administration, past three years</h2>${table(x9, [["Official", x => `<b>${person(x[1], x[2])}</b><small>${esc(x[7])}</small>`, x => x[2]], ["What", x => word(x[3]) + (x[8] > 1 ? `<small>${nf(x[8])} trades</small>` : ""), x => x[3]], ["Amount", x => range(x[4], x[5]), x => x[4], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[6])]], {step: 15, csv: 1})}`;
   if (d.posts?.length) h += `<h2>Trump's posts naming it</h2><p class="mute">${POSTNOTE}</p>${table(d.posts.map(x => x.slice(1)), namedCols().filter(c => c[0] !== "Stock"), {step: 10, csv: 1})}`;
-  if (n.length) h += `<h2>Company insiders, past year</h2>${table(n, [["Insider", x => `<b>${person(x[1], x[2])}</b><small>${esc(x[3])}</small>`, x => x[2]], ["What", x => word(x[4]) + (x[8] ? "<small>Pre-scheduled plan</small>" : ""), x => x[4]], ["Value", x => money(x[5]), x => x[5], 1], ["Price", x => x[6] == null ? "" : "$" + nf(x[6], 2), x => x[6], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[7])]], {step: 15, csv: 1})}`;
+  if (n.length) h += `<h2>Company insiders, past year</h2>${table(n, [["Insider", x => `<b>${person(x[1], x[2])}</b><small>${esc(x[3])}</small>`, x => x[2]], ["What", x => word(x[4]) + (x[8] ? "<small>Pre-scheduled plan</small>" : ""), x => x[4]], ["Value", x => x[5] == null ? ODD : money(x[5]), x => x[5], 1], ["Price", x => x[6] == null ? "" : "$" + nf(x[6], 2), x => x[6], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[7])]], {step: 15, csv: 1})}`;
   if (a.length) h += `<h2>Owners above 5%, past year</h2>${table(a, [["Owner", x => `<b>${person(x[1], x[2])}</b>`, x => x[2]], ["Report", x => esc(x[3]), x => x[3]], ["Owns", x => x[4] == null ? "" : nf(x[4], 1) + "%", x => x[4], 1], ["Made public", x => day(x[0]), x => x[0], 1], ["Source", x => link(x[5])]], {step: 15})}`;
   if (f.length) h += `<h2>Fund managers</h2><p class="mute">Last quarter, ${nf(r.fn)} of all managers started a position and ${nf(r.fx)} sold out. Shown: the largest holders, the biggest changes and every tracked manager who bought it new.</p>${table(f, [["Manager", x => `<b>${person(x[0], x[1])}</b>${x[7] ? "<small>Tracked</small>" : ""}`, x => x[1]], ["Change", x => `${ACT[x[4]]}${x[5] == null || x[4] === "held" || x[4] === "exit" ? "" : " " + signed(x[5], 0, "%")}`, x => x[6]], ["Share of their portfolio", x => nf(x[3], 1) + "%", x => x[3], 1], ["Value", x => money(x[2]), x => x[2], 1]], {sort: 2, step: 25, csv: 1})}`;
   main.innerHTML = h;
@@ -187,15 +213,15 @@ const PRE = {
   short: ["Short interest", r => r.si, [["Days to cover", r => nf(r.sd, 1), r => r.sd, 1], ["Shares sold short", r => nf(r.si), r => r.si, 1], ["Change", r => signed(r.sg, 1, "%"), r => r.sg, 1], price], 2],
   gov: ["Contracts and lobbying", r => r.gc || r.lb, [["Federal contracts, 1 year", r => money(r.gc), r => r.gc, 1], ["Lobbying, last quarter", r => money(r.lb), r => r.lb, 1], ["Congress buyers", r => r.cb || "", r => r.cb, 1], price], 1]};
 pages.stocks = async () => {
-  const all = await rows("stocks.json");
+  const [all] = await need([rows("stocks.json")]);
   main.innerHTML = `<h1>Stock screener</h1><div class="bar" id="pre">${Object.entries(PRE).filter(([, p]) => all.some(p[1])).map(([k, p]) => `<button data-k="${k}">${p[0]}</button>`).join("")}</div>
   <div class="bar"><label>Tracked funds holding, at least <input id="fth" inputmode="numeric" style="width:70px"></label><label>Congress buyers, at least <input id="fcb" inputmode="numeric" style="width:70px"></label><label>Below 1-year high by % <input id="fhi" inputmode="numeric" style="width:70px"></label><input type="search" id="sq" placeholder="Name or ticker" aria-label="Name or ticker"></div><p class="mute" id="note"></p><div id="list"></div>`;
   const val = i => +$(i).value || 0;
   const show = () => {
-    const p = PRE[S.preset], q = $("#sq").value.toLowerCase();
+    const p = PRE[S.preset], q = typed($("#sq").value);
     for (const b of $("#pre").children) b.setAttribute("aria-pressed", b.dataset.k === S.preset);
     $("#note").textContent = S.preset === "agree" ? "The score adds up to 25 points for each group that is buying on balance: tracked funds, Congress, insiders and activists. It shows where they agree. It hasn't been tested as a predictor of returns." : "";
-    $("#list").innerHTML = table(all.filter(r => p[1](r) && r.th >= val("#fth") && r.cb >= val("#fcb") && (!val("#fhi") || r.hi != null && r.hi <= -val("#fhi")) && (!q || (r.t + " " + r.n).toLowerCase().includes(q))), [sname, ...p[2]], {sort: p[3], csv: 1, empty: "No stocks match."});
+    $("#list").innerHTML = table(all.filter(r => p[1](r) && r.th >= val("#fth") && r.cb >= val("#fcb") && (!val("#fhi") || r.hi != null && r.hi <= -val("#fhi")) && q(r.t + " " + r.n)), [sname, ...p[2]], {sort: p[3], csv: 1, empty: "No stocks match."});
   };
   $("#pre").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { S.preset = b.dataset.k; show(); } };
   for (const i of ["#fth", "#fcb", "#fhi", "#sq"]) $(i).oninput = show;
@@ -206,7 +232,7 @@ const HINT = {heavy: "Heavy hitters", groups: "Several groups", contract: "Befor
 const TOLD = {good: ["buy", "Beat it, hard to call luck"], maybe: ["", "Ahead, but could be luck"], even: ["mute", "About the same"], bad: ["sell", "Didn't beat it"], early: ["mute", "Too early to tell"]};
 const hits6 = r => r?.m6 == null ? "" : `${signed(r.m6)} points vs S&amp;P after six months`;
 pages.alerts = async () => {
-  const d = await load("signals.json"), card = Object.fromEntries(d.card.map(r => [r.key, r])), kinds = Object.keys(HINT).filter(k => d.alerts.some(a => a.kind === k));
+  const [d] = await need([load("signals.json")]), card = Object.fromEntries(d.card.map(r => [r.key, r])), kinds = Object.keys(HINT).filter(k => d.alerts.some(a => a.kind === k));
   main.innerHTML = `<h1>Alerts</h1><p class="mute">Unusual patterns in newly disclosed trades from the past 120 days. New ones are emailed to the site's owner after each daily update. The <a href="#report">report card</a> shows how each kind has done.</p>
   <div class="bar" id="kinds"><button data-k="">All</button>${kinds.map(k => `<button data-k="${k}">${HINT[k]}</button>`).join("")}</div><p class="mute" id="note"></p><div id="list"></div>`;
   const show = () => {
@@ -220,7 +246,7 @@ pages.alerts = async () => {
 };
 
 pages.report = async () => {
-  const {card} = await load("signals.json"), good = card.filter(r => r.verdict === "good").length, gap = k => [r => signed(r[k]), r => r[k], 1];
+  const [{card}] = await need([load("signals.json")]), good = card.filter(r => r.verdict === "good").length, gap = k => [r => signed(r[k]), r => r[k], 1];
   main.innerHTML = `<h1>Report card</h1><p class="mute">Would each signal have made money? Every time it went off in the past, this buys the stock at the next close after the news was public and compares it with the S&amp;P 500, dividends included.</p>
   <p><b>${good ? `${good} of ${card.length} signals did better than luck explains.` : `None of the ${card.length} signals has done better than luck could explain.`}</b></p>
   ${table(card, [["Signal", r => `<b>${esc(r.name)}</b><small>${esc(r.about)}</small>`], ["Verdict", r => `<b class="${TOLD[r.verdict][0]}">${r.verdict === "bad" && r.side === "sell" ? "The stocks didn't fall behind" : TOLD[r.verdict][1]}</b>`, r => ["bad", "even", "early", "maybe", "good"].indexOf(r.verdict)], ["Times", r => `${nf(r.n)}<small>since ${(r.first || "").slice(0, 4)}</small>`, r => r.n, 1],
@@ -231,7 +257,7 @@ pages.report = async () => {
 };
 
 pages.signals = async () => {
-  const all = await rows("stocks.json"), meta = await load("meta.json");
+  const [all, meta] = await need([rows("stocks.json"), load("meta.json")]);
   const group = (n, b, s, i) => [n, r => `${nf(r[b])} / ${nf(r[s])}`, r => r[b] / (r[s] || 1), 1], bySec = Object.values(all.reduce((o, r) => { if (r.sec) { const x = o[r.sec] ??= {n: r.sec, cb: 0, cs: 0, fb: 0, fs: 0, iv: 0, isv: 0, en: 0}; x.cb += r.cb; x.cs += r.cs; x.fb += r.tn + r.ta; x.fs += r.tc + r.tx; x.iv += r.iv || 0; x.isv += r.isv || 0; x.en += r.en || 0; } return o; }, {}));
   const box = (title, text, f, by, cols) => { const l = all.filter(f).sort((a, b) => by(b) - by(a)).slice(0, 40); return l.length ? `<section><h2>${title}</h2><p class="mute">${text}</p>${table(l, [sname, ...cols], {step: 8})}</section>` : ""; };
   const R = (n, f) => [n, r => f(r), r => f(r), 1];
@@ -251,7 +277,7 @@ pages.signals = async () => {
 };
 
 pages.backtest = async () => {
-  const [B, buf] = await Promise.all([load("backtest.json"), load("prices.bin", "arrayBuffer")]), P = new Float32Array(buf), W = B.weeks.length, spy = B.tickers.indexOf("SPY");
+  const [B, buf] = await need([load("backtest.json"), load("prices.bin", "arrayBuffer")]), P = new Float32Array(buf), W = B.weeks.length, spy = B.tickers.indexOf("SPY");
   main.innerHTML = `<h1>Test a copying rule</h1><p class="mute">Copies purchases disclosed by Congress or the administration over the past five years, one equal amount each, using the first weekly price after each filing.</p>
   <div class="bar"><label>Who <select id="bw"><option value="">All of Congress</option><option value="D">Democrats</option><option value="R">Republicans</option><option value="House">House</option><option value="Senate">Senate</option><option value="Administration">Trump and administration</option>${watch.size ? '<option value="watch">Who I follow</option>' : ""}${B.people.map(p => [p[1], p[0]]).sort().map(p => `<option value="${esc(p[1])}">${esc(p[0])}</option>`).join("")}</select></label>
   <label>Sell <select id="bh"><option value="0">when they do</option><option value="13">after 3 months</option><option value="26">after 6 months</option><option value="52" selected>after 1 year</option><option value="104">after 2 years</option></select></label>
@@ -282,18 +308,19 @@ pages.backtest = async () => {
 };
 
 pages.watchlist = async () => {
-  const [all, st, feed] = await Promise.all([rows("people.json"), rows("stocks.json"), load("feed.json")]), P = all.filter(r => watch.has(r.id)), T = st.filter(r => watch.has("t:" + r.t));
+  const got = await need([load("feed.json"), ...[...watch].map(id => id.startsWith("t:") ? shard("stocks", id.slice(2)) : shard("people", id))]), feed = got.shift(), each = got.map(d => d?.r).filter(Boolean), P = each.filter(r => r.id), T = each.filter(r => !r.id);
   main.innerHTML = `<h1>Watchlist</h1>` + (P.length + T.length ? `<h2>New from who you follow</h2>${table(feed.filter(r => watch.has(r[2]) || watch.has("t:" + r[5])), feedCols(), {step: 25, empty: "Nothing new lately."})}
   ${P.length ? `<h2>People and firms</h2>${table(P, [["Name", who, r => r.n], ["Type", r => KIND[r.k], r => r.k], ["Last filed", r => day(r.last), r => r.last, 1], ["", r => star(r.id)]])}` : ""}${T.length ? `<h2>Stocks</h2>${table(T, [sname, ["Price", r => r.p == null ? "" : "$" + nf(r.p, 2), r => r.p, 1], price, ["Score", r => r.sc, r => r.sc, 1], ["", r => star("t:" + r.t)]])}` : ""}`
     : `<p>Open any person or stock and press Follow. They'll be listed here with everything new they disclose. The list is kept in this browser only.</p>`);
 };
 
 pages.about = async () => {
-  const m = await load("meta.json");
+  const [m] = await need([load("meta.json")]);
   main.innerHTML = `<h1>Sources and updates</h1><p class="mute">Last rebuilt ${new Date(m.built).toLocaleString("en-US", {dateStyle: "medium", timeStyle: "short"})}.</p>
   ${table(m.sources, [["Source", r => `<b><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a></b>`], ["Status", r => r.ok ? '<span class="buy">Working</span>' : '<span class="sell">Needs attention</span>'], ["Newest data", r => esc(/^\d{4}-\d\d-\d\d$/.test(r.newest) ? day(r.newest) : r.newest || "None yet"), null, 1], ["Records", r => nf(r.rows), null, 1]])}
   <h2>Get alerts</h2><p>Add one of these to any feed reader, or to a free service that turns feeds into email: ${["all", "signal", "congress", "executive", "post", "fund", "insider", "activist"].map(k => `<a href="data/alerts-${k}.xml">${{all: "everything", signal: "heavy hitters and several groups at once", congress: "Congress", executive: "Trump and administration", post: "companies Trump posts about", fund: "fund managers", insider: "insiders", activist: "5%+ owners"}[k]}</a>`).join(", ")}.</p>
   <h2>Good to know</h2><p>Members of Congress have up to 45 days to disclose a trade and report only a dollar range. Funds report holdings once a quarter, up to 45 days after it ends. Insiders have two business days.</p>
+  <p>The Senate's site shows a filing only after you accept its terms, so a Senate “Filing” link may open that page first. Accept, then open the link again.</p>
   <p>Congress records come from the House Clerk directly and from the <a href="https://huggingface.co/datasets/austin-starks/congressional-stock-trades">Congressional Stock Trades</a> dataset. Fund holdings come from the <a href="https://huggingface.co/datasets/ZipLime/institutional-portfolio-13f">ZipLime 13F</a> dataset. The administration's trades come from Office of Government Ethics reports as read by <a href="https://github.com/tbrown034/open-cabinet">Open Cabinet</a> (Trevor Brown, MIT licence), which can lag the reports by days or weeks. Trump's posts come from <a href="https://www.trumpstruth.org">Trump's Truth</a>, a project of Defending Democracy Together, and from <a href="https://github.com/stiles/trump-truth-social-archive">CNN's archive</a>. Sectors come from <a href="https://github.com/JerBouma/FinanceDatabase">FinanceDatabase</a> (MIT licence). US law (5 U.S.C. 13107) restricts commercial use of the Congress and administration reports, except by news and communications media for the general public.</p>`;
 };
 
@@ -321,13 +348,13 @@ const goneTag = g => g ? `<small class="sell">Deleted${/^\d{4}/.test(g) ? ", not
 const namedCols = () => [["Stock", x => stock(x[3]), x => x[3]], ["What he posted", x => esc(x[6]) + (WHERE[x[4]] ? `<small>${WHERE[x[4]]}</small>` : "") + goneTag(x[8])], ["Tone (guess)", x => TONE[x[5]], x => x[5]], ["Next close", x => move(x[9][0], x[9][1]), x => x[9][0], 1], ["5 days", x => move(x[9][2], x[9][3]), x => x[9][2], 1], ["21 days", x => move(x[9][4], x[9][5]), x => x[9][4], 1],
   ["His accounts", x => (x[10] ? `<span class="buy">Bought before</span><small>${range(x[10].low, x[10].high)} in ${nf(x[10].n)} trade${x[10].n > 1 ? "s" : ""}, last on ${day(x[10].last)}. ${x[10].filed <= x[1] ? "Already public" : "Made public later, " + day(x[10].filed)}</small>` : "") + (x[11] ? `<span class="sell">Sold after</span><small>first on ${day(x[11].first)}</small>` : ""), x => x[10] ? x[10].low : null], ["Posted", x => `${day(x[1])}<small>${clock(x[2])}</small>`, x => x[1] + x[2], 1], ["Source", x => postLinks(x[0], x[7], x[8])]];
 pages.posts = async () => {
-  const d = await load("posts.json"), said = d.named.filter(x => x[4] !== "media"), T = S.posts ??= {tab: "named", q: "", topic: "", show: ""};
+  const [d] = await need([load("posts.json")]), said = d.named.filter(x => x[4] !== "media"), T = S.posts ??= {tab: "named", q: "", topic: "", show: ""};
   main.innerHTML = `<h1>Trump's posts</h1><p class="mute">Every Truth Social post since ${day(d.first)}, the companies he names, and how those stocks moved next.</p>
   <div class="facts">${fact(nf(d.count), "posts kept")}${fact(nf(d.month), "in the past 30 days")}${fact(nf(d.removed), "since deleted")}${fact(nf(new Set(said.map(x => x[3])).size), "listed companies named")}${fact(nf(said.filter(x => x[10]).length), "mentions within 90 days after his accounts bought")}</div>
   <div class="bar" id="kinds"><button data-k="named">Companies he named</button><button data-k="all">All posts</button><button data-k="gone">Deleted posts</button></div><div class="bar" id="opts"></div><p class="mute" id="note"></p><div id="list"></div>`;
   const text = x => { const t = x[4] || (x[5] ? "" : x[13] ? "Picture or video" : ""), cut = t.length > 420; return (cut ? `<details><summary>${esc(t.slice(0, 420))}…</summary>${esc(t.slice(420))}</details>` : esc(t)) + (x[5] ? `<small>${x[3] === "repost" ? "Reposted" : "Quoted"} ${esc(x[6])}: ${esc(x[5].slice(0, 300))}${x[5].length > 300 ? "…" : ""}</small>` : "") + (x[12] ? `<details><summary><small style="display:inline">What the video or picture says</small></summary><small>${esc(x[12])}</small></details>` : "") + goneTag(x[8]); };
   const cols = [["Post", text], ["Companies and topics", x => [...x[10].map(stock), ...x[11].map(esc)].join(", ")], ["S&amp;P 500, next close", x => signed(x[14], 1, "%"), x => x[14], 1], ["Likes", x => nf(x[9]), x => x[9], 1], ["Posted", x => `${day(x[1])}<small>${clock(x[2])}</small>`, x => x[1] + x[2], 1], ["Source", x => postLinks(x[0], x[7], x[8])]];
-  let turnNo = 0;
+  const here = turn; let turnNo = 0;
   const show = async () => {
     const me = ++turnNo, q = T.q.trim().toLowerCase();
     for (const b of $("#kinds").children) b.setAttribute("aria-pressed", b.dataset.k === T.tab);
@@ -339,7 +366,7 @@ pages.posts = async () => {
     const every = q || T.topic || T.tab === "gone", years = every ? d.years : d.years.slice(0, 1);
     $("#note").textContent = `Loading ${every ? "every post" : "this year's posts"}…`;
     const l = (await Promise.all(years.map(y => load(`posts/${y}.json`)))).flat();
-    if (me !== turnNo || !$("#list")) return;
+    if (me !== turnNo || here !== turn) return;
     $("#note").textContent = (every ? "Searched every post since 2022." : `Showing ${years[0]}. Search or pick a topic to go back to 2022.`) + ` Words from ${nf(d.read)} videos and pictures are searchable so far.`;
     $("#list").innerHTML = table(l.filter(x => (T.tab !== "gone" || x[8]) && (!T.topic || x[11].includes(T.topic)) && (!q || `${x[4]} ${x[5]} ${x[6]} ${x[10].join(" ")} ${x[12]}`.toLowerCase().includes(q))), cols, {csv: 1, step: 50, empty: "No posts match."});
   };
@@ -359,30 +386,56 @@ const missing = () => { main.innerHTML = `<h1>Not found</h1><p>There's no page f
 /* ---- navigation, search and buttons ---- */
 let turn = 0;
 async function go() {
-  const h = decodeURIComponent(location.hash.slice(1)) || "latest", m = /^([pt])-(.+)$/.exec(h), name = m ? m[1] : h, me = ++turn;
+  let h = location.hash.slice(1) || "latest";
+  try { h = decodeURIComponent(h); } catch {}                    // a broken address leads to "Not found"
+  const m = /^([pt])-(.+)$/.exec(h), name = m ? m[1] : h, me = ++turn;
   for (const a of $("#nav").children) a.classList.toggle("on", a.hash === "#" + (name === "p" ? "people" : name === "t" ? "stocks" : name));
   for (const k in tables) delete tables[k];
   main.innerHTML = `<p class="wait">Loading…</p>`; scrollTo(0, 0);
-  try { await (pages[name] || missing)(m?.[2]); } catch (e) { console.error(e); if (me === turn) main.innerHTML = `<h1>Couldn't load this page</h1><p>The data didn't arrive. Check your connection and reload.</p>`; }
-  if (me !== turn) go();
+  try { await (Object.hasOwn(pages, name) ? pages[name] : missing)(m?.[2]); } catch (e) { if (me !== turn) return; console.error(e); main.innerHTML = `<h1>Couldn't load this page</h1><p>The data didn't arrive. Check your connection and reload.</p>`; }
+  if (me === turn) document.title = ($("h1")?.textContent || "Latest") + " | Trade tracker";
 }
 addEventListener("hashchange", go);
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.sort) { const [id, i] = b.dataset.sort.split(","), t = tables[id]; if (t.sort === +i) t.up = !t.up; else { t.sort = +i; t.up = !t.cols[i][3]; } $("#" + id).innerHTML = draw(id); }
+  if (b.dataset.sort) { const [id, i] = b.dataset.sort.split(","), t = tables[id]; if (t.sort === +i) t.up = !t.up; else { t.sort = +i; t.up = !t.cols[i][3]; } $("#" + id).innerHTML = draw(id); $("#" + id).querySelector(b.closest(".sortby") ? ".sortby button" : `th [data-sort="${id},${i}"]`)?.focus({preventScroll: true}); }
   if (b.dataset.more) { const t = tables[b.dataset.more]; t.show += Math.max(100, t.step); $("#" + b.dataset.more).innerHTML = draw(b.dataset.more); }
-  if (b.dataset.csv) { const t = tables[b.dataset.csv], q = s => /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; navigator.clipboard.writeText([t.cols.map(c => q(plain(c[0]))), ...ordered(t).slice(0, 5000).map(r => t.cols.map(c => q(plain(c[1](r)))))].map(r => r.join(",")).join("\n")).then(() => b.textContent = "Copied", () => b.textContent = "Copying was blocked"); }
+  if (b.dataset.csv) { const t = tables[b.dataset.csv], q = s => /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; exact = true; let text; try { text = [t.cols.map(c => q(plain(c[0]))), ...ordered(t).map(r => t.cols.map(c => q(plain(c[1](r)))))].map(r => r.join(",")).join("\n"); } finally { exact = false; } navigator.clipboard.writeText(text).then(() => b.textContent = "Copied", () => b.textContent = "Copying was blocked"); }
   if (b.dataset.watch) { const i = b.dataset.watch; watch.has(i) ? watch.delete(i) : watch.add(i); store.set("watch", [...watch]); b.setAttribute("aria-pressed", watch.has(i)); b.textContent = watch.has(i) ? "Following" : "Follow"; }
 });
+document.addEventListener("change", e => {
+  const id = e.target.dataset?.by; if (!id) return;
+  const t = tables[id]; t.sort = +e.target.value; t.up = t.sort >= 0 && !t.cols[t.sort][3];
+  $("#" + id).innerHTML = draw(id); $("#" + id + " select").focus({preventScroll: true});
+});
+/* Search reads one small file, chosen by the first two letters of the longest typed word: tracker/ai.py makes them. An entry: [id or ticker, name, kind, about, rank] */
+const parts = s => fold(s).match(/[a-z0-9]+/g) ?? [];
+async function seek(q) {
+  let list, want = parts(q);
+  try {
+    const {common, pairs} = await load("ai/index.json"), some = want.filter(w => w.length > 1), rare = some.filter(w => !common.includes(w));
+    const w = (rare.length ? rare : some).sort((a, b) => b.length - a.length)[0], f = w ? w.slice(0, 2) : want.length === 1 ? want[0] + "_" : "";
+    list = pairs.includes(f) ? await load(`ai/names/${f}.json`) : [];
+  } catch {                                                       // those files can be missing after a run with problems
+    const [p, s] = await Promise.all([rows("people.json"), rows("stocks.json")]);
+    list = [...s.map(r => [r.t, r.n, "Stock", "", r.fh]), ...p.map(r => [r.id, r.n, KIND[r.k], r.sub, r.star || /cong|exec/.test(r.k) ? 1 : 0])].sort((a, b) => b[4] - a[4]);
+  }
+  const same = fold(q).trim();
+  return list.filter(e => { const mine = parts(`${e[1]} ${e[2] === "Stock" ? e[0] : e[2] === KIND.fund ? e[3] : ""}`); return want.every(w => mine.some(m => m.startsWith(w))); })
+    .sort((a, b) => (fold(b[0]) === same) - (fold(a[0]) === same));
+}
 const find = $("#find"), hits = $("#hits");
 find.oninput = async () => {
-  const q = find.value.trim().toLowerCase(); if (q.length < 2) { hits.hidden = true; return; }
-  const [p, s] = await Promise.all([rows("people.json"), rows("stocks.json")]);
-  if (find.value.trim().toLowerCase() !== q) return;
-  const T = s.filter(r => r.t.toLowerCase().startsWith(q) || r.n.toLowerCase().includes(q)).sort((a, b) => (b.t.toLowerCase() === q) - (a.t.toLowerCase() === q) || b.fh - a.fh).slice(0, 6);
-  const N = p.filter(r => (r.n + " " + (r.k === "fund" ? r.sub : "")).toLowerCase().includes(q)).sort((a, b) => (b.star || /cong|exec/.test(b.k) ? 1 : 0) - (a.star || /cong|exec/.test(a.k) ? 1 : 0) || (b.cnt || 0) - (a.cnt || 0)).slice(0, 10);
-  hits.innerHTML = [...T.map(r => `<a href="#t-${esc(r.t)}"><b>${esc(r.t)}</b> ${esc(r.n)}</a>`), ...N.map(r => `<a href="#p-${esc(r.id)}"><b>${esc(r.n)}</b> <small>${esc(r.sub || KIND[r.k])}</small></a>`)].join("") || `<a>No match</a>`;
-  hits.hidden = false;
+  const q = find.value.trim(); if (!q) { hits.hidden = true; return; }
+  const late = setTimeout(() => { if (find.value.trim() === q) { hits.innerHTML = "<a>Searching…</a>"; hits.hidden = false; } }, 300);
+  let html;
+  try {
+    const all = await seek(q), T = all.filter(e => e[2] === "Stock").slice(0, 6), N = all.filter(e => e[2] !== "Stock").slice(0, 10);
+    html = [...T.map(e => `<a href="#t-${esc(e[0])}"><b>${esc(e[0])}</b> ${esc(e[1])}</a>`), ...N.map(e => `<a href="#p-${esc(e[0])}"><b>${esc(e[1])}</b> <small>${esc(e[3] || e[2])}</small></a>`)].join("") || "<a>No match</a>";
+  } catch { html = "<a>Search couldn't load. Check your connection and type again.</a>"; }
+  clearTimeout(late);
+  if (find.value.trim() !== q) return;
+  hits.innerHTML = html; hits.hidden = false;
 };
 find.onkeydown = e => { if (e.key === "Enter") { const a = hits.querySelector("a[href]"); if (a) { location.hash = a.hash; close(); } } if (e.key === "Escape") close(); };
 const close = () => { hits.hidden = true; find.value = ""; };

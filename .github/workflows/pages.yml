@@ -1,0 +1,44 @@
+name: Publish the pages
+# When only the pages changed (site/), they go out with the data of the last update instead of waiting two hours for new data.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+concurrency: {group: pages, cancel-in-progress: false}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/cache/restore@v4
+        with:
+          path: site/data
+          key: site-data-none
+          restore-keys: site-data-
+      - id: check
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          go=no
+          if [ ! -f site/data/commit.txt ]; then
+            echo "No saved data, so everything is rebuilt."
+            gh workflow run update.yml
+          elif git diff --quiet "$(cat site/data/commit.txt)" HEAD -- tracker run.py; then
+            go=yes
+          else
+            echo "The code for the data changed too, so the pages go out with the full update."
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - if: steps.check.outputs.go == 'yes'
+        uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - if: steps.check.outputs.go == 'yes'
+        id: pages
+        uses: actions/deploy-pages@v4

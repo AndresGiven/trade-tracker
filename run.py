@@ -72,7 +72,11 @@ def main():
     if ins is not None:
         want |= set(ins[(ins.side == "buy") & (ins.value >= 25_000)].ticker.dropna())
     p = prices.collect(sorted(want))
-    source("Prices (Yahoo Finance)", "https://finance.yahoo.com", str(p[0].index[-1].date()), 5, p[0].shape[1])
+    reached = p[0][list(p[1])].apply(lambda s: s.last_valid_index()).median()        # the day most stocks have, not the newest of any one
+    source("Prices (Yahoo Finance)", "https://finance.yahoo.com", str(reached.date()), 5, p[0].shape[1])
+    if (p[0].index[-1] - reached).days > 0:
+        broken.append(f"Prices: most stocks stop at {reached.date()}, the S&P 500 at {p[0].index[-1].date()}")
+    insiders, ins = sec.doubtful(insiders, p[0], p[3], p[4]), sec.doubtful(ins, p[0], p[3], p[4])
     more, extra_status = extras.collect(p[2])
     awards = []
     try:
@@ -80,7 +84,7 @@ def main():
     except Exception as e:                                   # one kind of alert is missing until the next run
         print("contract history failed:", repr(e))
         broken.append("Federal contract history")
-    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin, awards, sec.load("insiders", prices.START), truth, named)
+    build.build(trades, leg, scans, f, p, insiders, stakes, more, status + extra_status, admin, awards, ins, truth, named)
     try:
         ai.build()
     except Exception as e:                                   # the website itself doesn't use these files

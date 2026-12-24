@@ -9,6 +9,7 @@ from .common import OUT, STATE
 ORDER = ["heavy", "groups", "contract", "committee", "size", "first", "insiders", "chief"]
 HEAD = dict(heavy="Heavy hitters moving together", groups="Several groups buying at once", contract="Bought before a big government contract (the timing alone doesn't show anyone knew)", committee="Committee members buying what they oversee",
             size="Far above their normal size", first="First purchase in years", insiders="Insiders buying together", chief="Chief executives and finance chiefs buying")
+GROUPS = ("heavy", "groups", "insiders")                # alerts about several people
 WORDS = dict(good="It has beaten the S&P 500 by more than luck explains.", maybe="It has been ahead of the S&P 500, but luck could explain it.", even="That is about the same as the S&P 500.", bad="It has not beaten the S&P 500.", early="There isn't enough history to judge it yet.")
 
 
@@ -45,6 +46,9 @@ def main():
     sent = {} if first else json.loads(book.read_text())
     since = (dt.date.today() - dt.timedelta(days=4 if first else 30)).isoformat()          # don't start with months of old alerts
     new = [a for a in d["alerts"] if a["id"] not in sent and a["date"] >= since]
+    # when late data moves the day a group formed, the alert gets a new id but is no news
+    told = {(k, t, side, dt.date.fromisoformat(day)) for _, day, k, t, side, _ in sent.values() if k in GROUPS}
+    new = [a for a in new if not any((a["kind"], a["t"], a["side"]) == x[:3] and abs((dt.date.fromisoformat(a["date"]) - x[3]).days) <= 30 for x in told)]
     owner, repo = os.environ.get("GITHUB_REPOSITORY", "owner/trade-tracker").split("/")
     if new:
         title, text = message(new, d["card"], d["names"], f"https://{owner.lower()}.github.io/{repo}/")

@@ -75,7 +75,7 @@ class Paths:
         j = np.array([self.m.col.get(x, -1) for x in t])
         n = len(self.days)
         ok = (j >= 0) & (i < n) & (np.asarray(filed, dtype=str) >= self.days[0])
-        ok[ok] &= np.isfinite(self.m.a[i[ok], j[ok]]) & (self.m.a[i[ok], j[ok]] > 0)
+        ok[ok] &= np.isfinite(self.m.a[i[ok], j[ok]]) & (self.m.a[i[ok], j[ok]] > 0) & (i[ok] <= self.m.last[j[ok]])
         return np.where(ok, i, -1), np.where(ok, j, -1)
 
     def gap(self, i, j, hold):
@@ -325,8 +325,10 @@ def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), 
     ins = None
     if insiders is not None and len(insiders):
         ins = insiders[(insiders.side == "buy") & insiders.ticker.notna() & (insiders.value >= 25_000)].sort_values("filed").reset_index(drop=True)
-        ins = pd.DataFrame(dict(who="i-" + ins.who_cik, grp="ins", t=ins.ticker, side="buy", filed=ins.filed, traded=ins.traded, first=ins.traded, amt=ins.value, low=ins.value, url=ins.url, act="", n=0, rec=0.0, name=ins.who, role=ins.role.fillna("")))
-    both = pd.concat([E[E.side == "buy"], ins]).sort_values("filed").reset_index(drop=True) if ins is not None else E[E.side == "buy"].reset_index(drop=True)
+        ins = pd.DataFrame(dict(who="i-" + ins.who_cik, grp="ins", t=ins.ticker, side="buy", filed=ins.filed, traded=ins.traded, first=ins.traded, amt=ins.value, low=ins.value, url=ins.url, act="", n=0, rec=0.0, name=ins.who, role=ins.role.fillna(""), shares=ins.shares, price=ins.price))
+        # a fund, its manager and its directors each report the same purchase, which is one purchase
+        apart = ins.drop_duplicates(["t", "traded", "shares", "price"]).reset_index(drop=True)
+    both = pd.concat([E[E.side == "buy"], apart]).sort_values("filed").reset_index(drop=True) if ins is not None else E[E.side == "buy"].reset_index(drop=True)
     if ins is not None:
         from .build import nice
         who |= dict(zip(ins.who, ins.name.map(nice)))
@@ -385,9 +387,9 @@ def build(m, congress, leg, admin, funds, fund_names, insiders=None, awards=(), 
     if ins is not None:
         begin = max(began, (dt.date.fromisoformat(ins.filed.min()) + dt.timedelta(days=60)).isoformat())
         add("insider", "Any insider purchase", "The yardstick for insiders: open-market purchases of $25,000 or more.", ins.t, ins.filed)
-        x = [f for f in clusters(ins, 3, 30, 0) if f[2] >= begin]
+        x = [f for f in clusters(apart, 3, 30, 0) if f[2] >= begin]
         for t, side, date, idx in x:
-            g = ins.loc[idx].drop_duplicates("who", keep="last").sort_values("amt", ascending=False)
+            g = apart.loc[idx].drop_duplicates("who", keep="last").sort_values("amt", ascending=False)
             alert("insiders", t, "buy", date, f"{len(g)} insiders bought within 30 days", [person(r) for r in g.itertuples()], len(g), f"${g.amt.sum():,.0f} in total")
         add("insiders", "Insiders buy together", "Three or more insiders of one company buy within 30 days, $25,000 or more each.", [f[0] for f in x], [f[2] for f in x], base="insider")
         b = ins[ins.role.str.contains(r"chief exec|chief fin|\bceo\b|\bcfo\b", case=False, regex=True) & (ins.amt >= 100_000)]

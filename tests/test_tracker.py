@@ -1,9 +1,9 @@
 """Checks on made-up data with known answers."""
-import datetime as dt, sys, unittest
+import datetime as dt, json, sys, unittest
 from pathlib import Path
 import numpy as np, pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tracker import build, congress, executive, extras, notify, sec, signals
+from tracker import build, congress, executive, extras, notify, prices, sec, signals
 
 
 class HouseReport(unittest.TestCase):
@@ -23,6 +23,55 @@ Stock (ANT) [ST]"""
         self.assertIsNone(c["ticker"])                      # a private company, not a listed stock
 
 
+    def test_a_trade_that_continues_on_the_next_page(self):
+        t = """SP Accenture plc Class A Ordinary Shares P 02/19/2026 02/28/2026 $1,001 - $15,000
+Filing ID #20035402
+ID Owner Asset Transaction Date Notification Amount Cap.
+Type Date Gains >
+$200?
+(ACN) [ST]
+F S : New
+* For the complete list of asset type abbreviations"""
+        a, = congress.parse_ptr(t)
+        self.assertEqual((a["ticker"], a["asset"]), ("ACN", "Accenture plc Class A Ordinary Shares (ACN)"))
+
+    def test_an_amended_report_does_not_count_twice(self):
+        r = dict(pid="a", traded="2026-11-01", ticker="X", asset="X Inc", side="buy", low=1001, high=15000, owner="self")
+        d = pd.DataFrame([dict(r, doc="1", filed="2026-11-10"), dict(r, doc="1", filed="2026-11-10"), dict(r, doc="2", filed="2026-11-20"), dict(r, doc="2", filed="2026-11-20", traded="2026-11-02")])
+        self.assertEqual(list(congress.once(d).index), [0, 1, 3])
+
+
+class Prices(unittest.TestCase):
+    def answer(self, closes, end, last=None):
+        t = [int(pd.Timestamp(f"2026-12-{21 + i} 14:30").timestamp()) for i in range(len(closes))]
+        end = int(pd.Timestamp(end).timestamp())
+        return json.dumps(dict(chart=dict(result=[dict(meta=dict(gmtoffset=-18000, currentTradingPeriod=dict(regular=dict(end=end)), regularMarketPrice=last, regularMarketTime=end), timestamp=t,
+            indicators=dict(quote=[dict(close=closes, volume=[10] * len(closes))], adjclose=[dict(adjclose=closes)]))])))
+
+    def test_an_unfinished_day_is_left_out(self):
+        body, at = self.answer([10, 11, 12], "2026-12-23 21:00"), lambda h: int(pd.Timestamp(f"2026-12-23 {h}").timestamp())
+        self.assertEqual(len(prices.read(body, at("17:00"))[0]), 2)
+        self.assertEqual(len(prices.read(body, at("22:00"))[0]), 3)
+
+    def test_a_close_that_is_not_in_the_table_yet(self):
+        s, _ = prices.read(self.answer([10, 11, None], "2026-12-23 21:00", 12.5), int(pd.Timestamp("2026-12-24 00:10").timestamp()))
+        self.assertEqual(s.close.iloc[-1], 12.5)
+
+    def test_a_jump_drops_only_what_came_before(self):
+        s, _ = prices.read(self.answer([1, 1, 50, 51], "2026-12-24 21:00"), int(pd.Timestamp("2026-12-25").timestamp()))
+        self.assertEqual(list(s.close), [50, 51])
+        self.assertIsNone(prices.read(b"{}", 0))
+
+    def test_when_to_ask_again(self):
+        day, today = pd.Timestamp("2026-12-23"), dt.date(2026, 12, 24)
+        x = lambda last, got: dict(start=prices.START, got=got, adj=pd.Series([1.0], index=[pd.Timestamp(last)]))
+        self.assertFalse(prices.due("A", x("2026-12-23", "2026-12-23"), day, {}, today))
+        self.assertTrue(prices.due("A", x("2026-12-22", "2026-12-23"), day, {}, today))           # the close was missing last time
+        self.assertFalse(prices.due("A", x("2026-01-05", "2026-12-22"), day, {"A": "2026-12-22"}, today))
+        self.assertFalse(prices.due("A", None, day, {"A": "2026-12-22"}, today))
+        self.assertTrue(prices.due("A", None, day, {}, today))
+
+
 class Copying(unittest.TestCase):
     def setUp(self):
         d = pd.bdate_range(end=pd.Timestamp.now().normalize(), periods=6)
@@ -37,6 +86,10 @@ class Copying(unittest.TestCase):
         r = self.m.copy([("AAA", str(self.d[0].date())), ("BBB", str(self.d[0].date()))], [("AAA", str(self.d[2].date()))])
         self.assertAlmostEqual(r[2], .5)                             # half doubled, half flat
         self.assertAlmostEqual(r[4], 0)                              # AAA was sold on day 3, before its second doubling
+
+    def test_a_filled_gap_is_not_a_close(self):
+        m = build.Market(pd.DataFrame({"SPY": [100, 100, 100, 110.], "AAA": [10, 10, np.nan, np.nan]}, index=self.d[:4]))
+        self.assertIsNone(m.since("AAA", str(self.d[0].date())))         # only the purchase day itself has a price
 
     def test_nothing_before_first_price(self):
         self.assertIsNone(self.m.since("ZZZ", "2020-01-01"))
@@ -57,12 +110,27 @@ class Insiders(unittest.TestCase):
         self.assertEqual((r["side"], r["shares"], r["price"], r["value"], r["traded"], r["who"], r["role"]), ("buy", 200, 15, 3000, "2026-12-02", "JANE Q DOE", "CEO, Director"))
 
 
+    def test_symbols(self):
+        self.assertEqual([sec.symbol(s) for s in ("N/A", "(n.a.)", "NONE", None, "NYSE: TRN", "BRK.B", "HEI, HEI.A")], [None, None, None, None, "TRN", "BRK-B", "HEI"])
+
+    def test_impossible_numbers(self):
+        days = pd.bdate_range("2026-01-01", "2026-12-23")
+        d = pd.DataFrame([dict(filed="2026-03-03", traded="2026-03-02", ticker=t, price=p, value=v) for t, p, v in (("A", 11, 1e5), ("A", 5000, 1e8), ("S", 100, 1e5), ("A", 10, 5e9), ("Z", 9e9, 1.0))])
+        x = sec.doubtful(d, pd.DataFrame({"A": 10.0, "S": 10.0}, index=days), {"S": [("2026-06-01", 10.0)]}, {"A": 1e5})
+        self.assertEqual(list(x.value.isna()), [False, True, False, True, False])     # S split ten for one after the trade; Z has no price to compare
+
+
 class Administration(unittest.TestCase):
     def test_company_names(self):
         names = {"KHC": "KRAFT HEINZ CO", "ADP": "AUTOMATIC DATA PROCESSING IN", "GOOG": "ALPHABET INC", "GOOGL": "ALPHABET INC", "AAA": "TWIN CORP", "BBB": "TWIN INC"}
         find = extras.matcher(names, dict.fromkeys(names, 50))
         got = [executive.company(n, find) for n in ("KRAFT HEINZ CO COM", "AUTOMATIC DATA PROCESSIN", "ALPHABET INC CL C", "ALPHABET INC", "TWIN CORP", "KRAFT FOODS")]
         self.assertEqual(got, ["KHC", "ADP", "GOOG", "GOOGL", None, None])
+
+    def test_one_holder_for_each_cabinet_post(self):
+        p = {k: dict(serving=True, title=t, since=d) for k, t, d in (("a", "Secretary of Labor", "2025-03-10"), ("b", "Secretary of Labor", "2026-03-12"), ("c", "Member, Board of Governors", "2020-01-01"), ("d", "Member, Board of Governors", "2025-01-01"))}
+        executive.one_each(p)
+        self.assertEqual([x["serving"] for x in p.values()], [False, True, True, True])
 
     def test_repeated_trades_become_one_line(self):
         r = dict(filed="2026-12-01", traded="2026-11-01", ticker="KHC", side="buy", code="common_stock", low=1001, high=15000)
@@ -75,6 +143,7 @@ class Names(unittest.TestCase):
         f = extras.matcher({"LMT": "Lockheed Martin Corporation", "AAA": "Apex Holdings", "BBB": "Apex Inc."})
         self.assertEqual(f("LOCKHEED MARTIN CORP"), "LMT")
         self.assertIsNone(f("APEX LLC"))
+        self.assertEqual([extras.owner(n, f) for n in ("ELECTRIC BOAT CORPORATION", "THE BOEING COMPANY", "LOCKHEED MARTIN CORP", "APEX LLC")], ["GD", "BA", "LMT", None])
 
 
 class Signals(unittest.TestCase):

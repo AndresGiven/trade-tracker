@@ -5,11 +5,11 @@ sorted, cut and named here, and each question needs only one or two small files.
 """
 import json, re, shutil, unicodedata, zlib
 from collections import defaultdict
+from .build import SITE
 from .common import OUT
 
 MOST = 25                       # trades listed for one person and day among the newest disclosures
 FILES = 800                     # people and stocks are spread over this many files each; a multiple of build.SHARDS
-SITE = "https://andresgiven.github.io/trade-tracker/"
 KIND = dict(congress="Congress", executive="Trump and the administration", fund="Fund manager", insider="Company insider", activist="Owner of more than 5%")
 ACT = dict(new="new", add="added", cut="reduced", exit="sold out", held="unchanged")
 VERDICT = dict(good="Beat the S&P 500 by more than luck explains", maybe="Ahead of the S&P 500, but could be luck", even="About the same as the S&P 500", bad="Didn't beat the S&P 500", early="Too early to tell")
@@ -20,7 +20,7 @@ NOTES = dict(
     congress="Members have up to 45 days to disclose a trade and report only a dollar range. copy_vs_sp500 is in percentage points a year: buying each disclosed purchase the day after it was filed and selling when a sale was disclosed, against the S&P 500, before costs and taxes. Past results don't predict future ones.",
     executive="From reports to the Office of Government Ethics, which can arrive weeks late. The reports don't say who made each decision, and the President's run to thousands of trades, so read them as what the accounts did, not as personal picks.",
     fund="Quarterly Form 13F, filed up to 45 days after the quarter ends, so positions may have changed since. Short positions, cash and most foreign stocks aren't reported. tested_edge_vs_sp500 is the long-run result of copying each filing, in points a year.",
-    insider="Open-market trades in the insider's own company, reported within two business days. A pre-scheduled plan means the trade was arranged in advance.",
+    insider="Open-market trades in the insider's own company, reported within two business days. dollars is empty where the numbers in the filing don't fit the stock's price. A pre-scheduled plan means the trade was arranged in advance.",
     activist="Anyone who reported owning more than 5% of a company. A 13D means they may push for changes; a 13G means they say they won't.",
     post="Tone is a computer's guess. Price moves run from the last close before the post; a move after a post doesn't show that the post caused it.")
 
@@ -184,8 +184,9 @@ def names(people, stocks):
     for r in stocks:
         entries.append(([r["t"], r["n"], "Stock", "", 6 if r["fh"] >= 1000 else 3 if r["fh"] >= 200 else 2], words(r["n"]) + [r["t"].lower()] + words(r["t"])))
     for i, (e, ws) in enumerate(entries):
-        for w in ws:
-            if len(w) > 1 and w not in COMMON:
+        rare = [w for w in ws if w not in COMMON]                   # a firm named only with common words is listed under those
+        for w in rare or ws:
+            if len(w) > 1:
                 index[w[:2]][i] = e
         if e[2] == "Stock" and len(e[0]) == 1:
             index[e[0].lower() + "_"][i] = e

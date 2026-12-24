@@ -41,6 +41,7 @@ export const words = s => String(s ?? "").normalize("NFKD").replace(/[^\x00-\x7f
 export async function search(env, query, {stocks = true, people = true, limit = 10} = {}) {
   const {common, pairs} = await index(env), all = words(query);
   let want = all.filter(w => w.length > 1 && !common.includes(w));
+  if (!want.length) want = all.filter(w => w.length > 1);        // "Trust Co" has nothing but common words
   const files = [...new Set([...want].sort((a, b) => b.length - a.length).slice(0, 3).map(w => w.slice(0, 2)))].filter(p => pairs.includes(p));
   if (all.length === 1 && all[0].length === 1 && pairs.includes(all[0] + "_")) { files.push(all[0] + "_"); want = all; }
   const seen = new Map();

@@ -9,7 +9,7 @@ A free website that collects disclosed trades by Congress, fund managers, compan
 ## Run it yourself
 
     pip install -r requirements.txt
-    python run.py                                 # about 20 minutes, longer the first time
+    python run.py                                 # one to two hours, longer the first time
     python -m http.server -d site                 # then open http://localhost:8000
     python -m unittest discover tests
 

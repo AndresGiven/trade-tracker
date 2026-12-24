@@ -6,7 +6,8 @@ from . import posts as truths, signals
 from .companies import topics
 from .common import OUT
 
-SHARDS = 20
+SHARDS = 400                    # a page opens one small file; ai.FILES has to be a multiple of this
+SITE = "https://andresgiven.github.io/trade-tracker/"
 DAY = lambda n: (dt.date.today() - dt.timedelta(days=n)).isoformat()
 
 
@@ -49,13 +50,14 @@ def nice(s):
 class Market:
     """Growth of a stock and of the S&P 500 (SPY, dividends included) between two dates."""
     def __init__(self, adj):
+        real = np.isfinite(adj.to_numpy("float64"))                    # filled gaps are not closes, so nothing is measured to one
         self.p = adj.ffill(limit=7)
         self.days = self.p.index
         self.a = self.p.to_numpy("float64")
         self.col = {t: i for i, t in enumerate(self.p.columns)}
         self.spy = self.a[:, self.col["SPY"]]
-        self.last = np.array([np.flatnonzero(np.isfinite(self.a[:, j]))[-1] for j in range(self.a.shape[1])])
-        self.first = np.array([np.flatnonzero(np.isfinite(self.a[:, j]))[0] for j in range(self.a.shape[1])])
+        self.last = np.array([np.flatnonzero(real[:, j])[-1] for j in range(real.shape[1])])
+        self.first = np.array([np.flatnonzero(real[:, j])[0] for j in range(real.shape[1])])
 
     def entry(self, filed):
         """First trading day after the filing."""
@@ -140,7 +142,7 @@ def together(rows):
 
 
 def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra=None, sources=(), admin=None, awards=(), old_insiders=None, posts=None, named=None):
-    adj, last, names = prices
+    adj, last, names = prices[:3]
     m = Market(adj)
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -185,7 +187,7 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
                 x[0], x[3] = (r["asset"] or "")[:90], r["filed"]
                 x[1 if r["side"] == "buy" else 2] += ((r["low"] or 0) + (r["high"] or r["low"] or 0)) / 2
         top = sorted(([t, *x] for t, x in top.items()), key=lambda x: -x[2] - x[3])[:200]
-        detail[shard(key)][key] = dict(top=top, curve=curve, score={y: v for y, v in sc.items() if v}, scans=[s["url"] for s in scans if kind == "congress" and s["pid"] == pid],
+        detail[shard(key)][key] = dict(top=top, curve=curve, score={y: v for y, v in sc.items() if v}, wrong=L.get("wrong", 0), scans=[s["url"] for s in scans if kind == "congress" and s["pid"] == pid],
             trades=[[r["filed"], r["traded"], r["ticker"], r["asset"][:90] if r["asset"] else "", r["side"], r["low"], r["high"], r["owner"], r["url"], r["code"]] for r in reversed(rows)][:3000], total=len(rows))
         if kind == "executive":
             other = defaultdict(list)
@@ -314,7 +316,7 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
         c90 = [r for r in x.get("congress", []) if r[0] >= DAY(90)]
         e90 = [r for r in x.get("executive", []) if r[0] >= DAY(90) and r[3] in ("buy", "sell")]
         net = sum((1 if r[3] == "buy" else -1) * (r[4] + r[5]) / 2 for r in e90)
-        i90 = [r for r in x.get("insiders", []) if r[0] >= DAY(90)]
+        i90 = list({(r[4], r[5], r[6]) if r[5] else i: r for i, r in enumerate(x.get("insiders", [])) if r[0] >= DAY(90)}.values())     # one purchase reported by several related people counts once
         i30 = {r[1] for r in i90 if r[4] == "buy" and r[0] >= DAY(30) and (r[5] or 0) >= 5000}
         boss = [r for r in i90 if r[4] == "buy" and re.search(r"chief exec|chief fin|\bceo\b|\bcfo\b|president", r[3] or "", re.I)]
         a = [r for r in x.get("stakes", []) if r[0] >= DAY(365)]
@@ -340,8 +342,12 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
             if len(s) < 2:
                 s = m.p.iloc[:, j].dropna()
             s = s.iloc[::-5].iloc[::-1]
-            px = [str(s.index[0].date()), str(s.index[-1].date()), [float(v) for v in s]]
+            px = None if len(s) < 4 else [str(s.index[0].date()), str(s.index[-1].date()), [float(v) for v in s]]
         by[shard(t)][t] = dict(px=px, **{k: sorted(v, key=lambda r: r[0], reverse=True)[:400] if k != "funds" else sorted(v, key=lambda r: -r[2])[:120] for k, v in x.items()})
+    for p in people:
+        detail[shard(p["id"])][p["id"]]["r"] = p                   # the summary goes with the details, so that a page needs one file
+    for t, r in row.items():
+        by[shard(t)][t]["r"] = r
     for i in range(SHARDS):
         write(f"people/{i}.json", detail[i])
         write(f"stocks/{i}.json", by[i])
@@ -352,6 +358,8 @@ def build(congress, leg, scans, funds, prices, insiders=None, stakes=None, extra
     feed = [r for r in feed if r[4] not in ("signal", "post")]
     write("feed.json", feed)
     write("people.json", compact(people))
+    for k in {p["k"] for p in people}:
+        write(f"people-{k}.json", compact([p for p in people if p["k"] == k]))
     write("stocks.json", compact(table))
     backtest_files(m, congress, leg, admin)
     write("meta.json", dict(built=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), quarter=funds["quarter"], sources=list(sources), priced=str(m.days[-1].date()), shards=SHARDS,
@@ -411,10 +419,18 @@ def backtest_files(m, congress, leg, admin=None):
 
 
 def alerts(feed):
-    """RSS feeds: any feed reader or email-from-RSS service can follow them."""
+    """RSS feeds: any feed reader or email-from-RSS service can follow them. One item per person and filing."""
     from xml.sax.saxutils import escape
+    groups = {}
+    for r in feed:
+        groups.setdefault((r[0], r[2], r[4], r[10] or r[5]), []).append(r)
     for kind in ("all", "signal", "congress", "executive", "post", "fund", "insider", "activist"):
-        items = [r for r in feed if kind in ("all", r[4])][:150]
-        x = "".join(f"<item><title>{escape(f'{r[3]}: {r[7]} {r[5] or r[6]}')}</title><link>{escape(r[10] or '')}</link><guid isPermaLink=\"false\">{zlib.crc32(repr(r).encode())}</guid>"
-                    f"<pubDate>{dt.datetime.fromisoformat(r[0]).strftime('%a, %d %b %Y 12:00:00 GMT')}</pubDate><description>{escape(f'{r[6]}. {r[11]}')}</description></item>" for r in items)
-        (OUT / f"alerts-{kind}.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Trade tracker: {kind}</title><link>.</link><description>Newly disclosed trades</description>{x}</channel></rss>')
+        x = ""
+        for g in [g for k, g in groups.items() if kind in ("all", k[2])][:300]:
+            r = g[0]
+            title = f"{r[3]}: {r[7]} {r[5] or r[6]}" if len(g) == 1 else f"{r[3]}: {len(g):,} trades made public"
+            text = f"{r[6]}. {r[11]}" if len(g) == 1 else ", ".join(f"{t[7]} {t[5] or t[6]}" for t in g[:20]) + (f" and {len(g) - 20:,} more" if len(g) > 20 else "") + f". {r[11]}"
+            link = r[10] or SITE + ("#t-" + r[5] if r[2].startswith("t:") else "#p-" + r[2])
+            x += (f"<item><title>{escape(title)}</title><link>{escape(link)}</link><guid isPermaLink=\"false\">{zlib.crc32(repr(r if len(g) == 1 else (r[0], r[2], r[10])).encode())}</guid>"
+                  f"<pubDate>{dt.datetime.fromisoformat(r[0]).strftime('%a, %d %b %Y 12:00:00 GMT')}</pubDate><description>{escape(text)}</description></item>")
+        (OUT / f"alerts-{kind}.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Trade tracker: {kind}</title><link>{SITE}</link><description>Newly disclosed trades</description>{x}</channel></rss>')

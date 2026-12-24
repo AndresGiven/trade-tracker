@@ -10,7 +10,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["README.md", "mcp/**", "tracker/archive.py", ".github/workflows/archive.yml"]
+    # changes to the pages alone go out in a minute through pages.yml
+    paths-ignore: ["README.md", "mcp/**", "site/**", ".github/workflows/pages.yml", "tracker/archive.py", ".github/workflows/archive.yml"]
 permissions:
   contents: write
   pages: write
@@ -43,6 +44,7 @@ jobs:
     environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}          # the installed packages never see a key to the repository
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
       - run: pip install -r requirements.txt
@@ -61,6 +63,7 @@ jobs:
         id: run
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          PYTHONUNBUFFERED: "1"                       # so that the log shows when each step happened
         run: |
           code=0; python run.py || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
@@ -77,6 +80,16 @@ jobs:
         with:
           path: cache
           key: downloads-${{ github.run_id }}
+      - name: Use the newest pages
+        # the pages may have been changed while this ran; newer code for the data has its own run coming
+        run: |
+          git rev-parse HEAD > site/data/commit.txt
+          git fetch -q --depth 1 origin main
+          if git diff --quiet HEAD FETCH_HEAD -- tracker run.py; then git checkout -q FETCH_HEAD -- site; fi
+      - uses: actions/cache/save@v4
+        with:
+          path: site/data
+          key: site-data-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - id: pages
@@ -94,7 +107,8 @@ jobs:
         run: |
           if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 2592000 ]; then
             date -u +%F > last_checked.txt && git add last_checked.txt
-            git -c user.name=tracker -c user.email=tracker@users.noreply.github.com commit -qm "Monthly check-in" && git push -q
+            git -c user.name=tracker -c user.email=tracker@users.noreply.github.com commit -qm "Monthly check-in"
+            git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:main
           fi
       - name: Report sources that need attention
         if: steps.run.outputs.code == '3'
