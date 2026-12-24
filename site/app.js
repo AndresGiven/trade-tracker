@@ -297,6 +297,20 @@ pages.about = async () => {
   <p>Congress records come from the House Clerk directly and from the <a href="https://huggingface.co/datasets/austin-starks/congressional-stock-trades">Congressional Stock Trades</a> dataset. Fund holdings come from the <a href="https://huggingface.co/datasets/ZipLime/institutional-portfolio-13f">ZipLime 13F</a> dataset. The administration's trades come from Office of Government Ethics reports as read by <a href="https://github.com/tbrown034/open-cabinet">Open Cabinet</a> (Trevor Brown, MIT licence), which can lag the reports by days or weeks. Trump's posts come from <a href="https://www.trumpstruth.org">Trump's Truth</a>, a project of Defending Democracy Together, and from <a href="https://github.com/stiles/trump-truth-social-archive">CNN's archive</a>. Sectors come from <a href="https://github.com/JerBouma/FinanceDatabase">FinanceDatabase</a> (MIT licence). US law (5 U.S.C. 13107) bars using the Congress and administration reports for commercial purposes.</p>`;
 };
 
+const AI = "https://trade-tracker.infoquery.workers.dev/mcp";      // the address of the lookup program in mcp/, ending in /mcp
+pages.connect = async () => {
+  if (!AI) return missing();
+  main.innerHTML = `<h1>Ask your own AI</h1><p>Connect the tracker to the AI you already use, then ask it things like “What did Nancy Pelosi buy lately?” or “Which funds hold Nvidia?” It looks the answer up here.</p>
+  <div class="bar"><input id="aiurl" readonly value="${esc(AI)}" aria-label="Address to paste into your AI" style="flex:1 1 320px;max-width:640px"><button id="aicopy" class="go">Copy address</button></div>
+  <p class="mute">No sign-in is needed. Your AI can only read public disclosures: it can't trade, and this site never sees your chats or accounts. The questions use your own AI plan.</p>
+  <div class="two"><div><h2>Claude</h2><p>Works on every plan. Free accounts can have one custom connector.</p><ol><li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Connectors</a>.</li><li>Press Add, then Add custom connector.</li><li>Paste the address, choose No sign-in, and press Add.</li></ol></div>
+  <div><h2>ChatGPT</h2><p>On the web, with a paid plan. Not every plan has it.</p><ol><li>In Settings, under Security and login, turn on Developer mode.</li><li>Open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Plugins</a>, press the plus button and add a custom MCP server.</li><li>Paste the address, choose No authentication, create the plugin and install it.</li></ol></div>
+  <div><h2>Gemini</h2><p>For personal accounts in the US, in English, 18 or over. Set it up on the web.</p><ol><li>In <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a>, open Settings, then Connected Apps.</li><li>Under Custom apps, choose Add a custom app.</li><li>Paste the address, press Next and follow the steps.</li></ol></div>
+  <div><h2>Any other AI</h2><p>Paste the address wherever it accepts a remote MCP server.</p></div></div>
+  <p class="note">AI assistants make mistakes. Check the filing before you rely on an answer, and don't treat one as advice to buy or sell.</p>`;
+  $("#aicopy").onclick = e => navigator.clipboard.writeText(AI).then(() => e.target.textContent = "Copied", () => { $("#aiurl").select(); e.target.textContent = "Press Ctrl+C"; });
+};
+
 /* ---- Trump's posts. A company row: [post id, day, time, ticker, where, tone, text, archive page, deleted, moves, bought, sold] */
 const POSTNOTE = "Moves run from the last close before the post to the next close, and to 5 and 21 trading days later, with the S&amp;P 500 in brackets. A move after a post doesn't show that the post caused it.";
 const WHERE = {own: "", shared: "Quoted or reposted", media: "In a video or picture he shared"}, TONE = {1: '<span class="buy">Positive</span>', "-1": '<span class="sell">Critical</span>', 0: '<span class="mute">Neutral</span>'};
