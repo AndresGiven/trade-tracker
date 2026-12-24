@@ -51,4 +51,4 @@ What videos say and pictures show is read a little on each run, newest first, so
 
 The Senate's own site refuses automated visits, so Senate trades depend on the Hugging Face dataset.
 `static_data/tracked_managers.csv` lists the managers followed closely; `gap` is the tested yearly edge through December 22, 2026.
-US law (5 U.S.C. 13107) bars commercial use of the Congress and administration reports.
+US law (5 U.S.C. 13107) restricts commercial use of the Congress and administration reports, except by news and communications media for the general public. How far that exception reaches is a gray area.
