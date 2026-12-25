@@ -2,7 +2,9 @@ name: Update the tracker
 on:
   schedule:
     # 11:41 UTC is before US markets open, and the SEC's index for the previous day is out by then.
-    # GitHub sometimes starts a scheduled run hours late or not at all, so there are later tries; "needed" skips them once one has worked.
+    # GitHub has been starting scheduled runs 4 to 6 hours late, so there is an earlier try meant to land before the market opens,
+    # and later ones in case it is dropped; "needed" skips the rest once one has worked.
+    - cron: "41 5 * * 1-6"
     - cron: "41 11 * * 1-6"
     - cron: "23 13 * * 1-6"
     - cron: "52 15 * * 1-6"

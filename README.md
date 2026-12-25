@@ -2,7 +2,7 @@
 
 A free website that collects disclosed trades by Congress, fund managers, company insiders and 5%+ owners, and updates itself on GitHub.
 
-- `run.py` collects everything and rebuilds `site/data`. `.github/workflows/update.yml` runs it Monday to Saturday at 11:41 UTC, with later tries the same day in case GitHub skips that one, and publishes `site/`.
+- `run.py` collects everything and rebuilds `site/data`. `.github/workflows/update.yml` runs it Monday to Saturday once a day (GitHub is asked at several times from 05:41 UTC, because it often starts late), and publishes `site/`.
 - Exit code 3 means the site was rebuilt but a source is stale or failed. The run is then marked failed, so GitHub emails the owner.
 - `state/` (kept on the `state` branch) holds SEC filings already read. `cache/` can be deleted at any time.
 
